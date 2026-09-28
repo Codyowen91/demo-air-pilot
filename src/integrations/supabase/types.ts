@@ -14,16 +14,663 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      appointments: {
+        Row: {
+          address: string | null
+          business_id: string
+          created_at: string
+          customer_name: string
+          ends_at: string
+          id: string
+          lead_id: string | null
+          ref_code: string
+          service_id: string | null
+          service_label: string
+          slot_id: string | null
+          source: string
+          starts_at: string
+          status: string
+          value: number
+        }
+        Insert: {
+          address?: string | null
+          business_id: string
+          created_at?: string
+          customer_name: string
+          ends_at: string
+          id?: string
+          lead_id?: string | null
+          ref_code: string
+          service_id?: string | null
+          service_label: string
+          slot_id?: string | null
+          source?: string
+          starts_at: string
+          status?: string
+          value?: number
+        }
+        Update: {
+          address?: string | null
+          business_id?: string
+          created_at?: string
+          customer_name?: string
+          ends_at?: string
+          id?: string
+          lead_id?: string | null
+          ref_code?: string
+          service_id?: string | null
+          service_label?: string
+          slot_id?: string | null
+          source?: string
+          starts_at?: string
+          status?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "availability_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          business_id: string
+          created_at: string
+          details: Json
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          business_id: string
+          created_at?: string
+          details?: Json
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          business_id?: string
+          created_at?: string
+          details?: Json
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      availability_slots: {
+        Row: {
+          business_id: string
+          created_at: string
+          ends_at: string
+          id: string
+          is_booked: boolean
+          starts_at: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          ends_at: string
+          id?: string
+          is_booked?: boolean
+          starts_at: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          ends_at?: string
+          id?: string
+          is_booked?: boolean
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "availability_slots_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_members: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["business_role"]
+          user_id: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["business_role"]
+          user_id: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["business_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_members_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_rules: {
+        Row: {
+          business_id: string
+          created_at: string
+          description: string
+          id: string
+          is_active: boolean
+          priority: number
+          rule_type: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          description: string
+          id?: string
+          is_active?: boolean
+          priority?: number
+          rule_type: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          priority?: number
+          rule_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_rules_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      businesses: {
+        Row: {
+          address: string | null
+          business_hours: Json
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          phone: string | null
+          service_area_zips: string[]
+          slug: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          business_hours?: Json
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          phone?: string | null
+          service_area_zips?: string[]
+          slug: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          business_hours?: Json
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          service_area_zips?: string[]
+          slug?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      conversations: {
+        Row: {
+          business_id: string
+          channel: string
+          created_at: string
+          customer_name: string
+          customer_phone: string | null
+          id: string
+          last_active_at: string
+          lead_id: string | null
+          outcome: string
+          ref_code: string
+          summary: string | null
+        }
+        Insert: {
+          business_id: string
+          channel: string
+          created_at?: string
+          customer_name: string
+          customer_phone?: string | null
+          id?: string
+          last_active_at?: string
+          lead_id?: string | null
+          outcome?: string
+          ref_code: string
+          summary?: string | null
+        }
+        Update: {
+          business_id?: string
+          channel?: string
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string | null
+          id?: string
+          last_active_at?: string
+          lead_id?: string | null
+          outcome?: string
+          ref_code?: string
+          summary?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escalations: {
+        Row: {
+          business_id: string
+          conversation_id: string | null
+          customer_name: string
+          detail: string | null
+          id: string
+          lead_id: string | null
+          phone: string | null
+          raised_at: string
+          reason: string
+          ref_code: string
+          resolved_at: string | null
+          status: string
+          urgency: string
+        }
+        Insert: {
+          business_id: string
+          conversation_id?: string | null
+          customer_name: string
+          detail?: string | null
+          id?: string
+          lead_id?: string | null
+          phone?: string | null
+          raised_at?: string
+          reason: string
+          ref_code: string
+          resolved_at?: string | null
+          status?: string
+          urgency?: string
+        }
+        Update: {
+          business_id?: string
+          conversation_id?: string | null
+          customer_name?: string
+          detail?: string | null
+          id?: string
+          lead_id?: string | null
+          phone?: string | null
+          raised_at?: string
+          reason?: string
+          ref_code?: string
+          resolved_at?: string | null
+          status?: string
+          urgency?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escalations_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "escalations_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "escalations_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      follow_ups: {
+        Row: {
+          business_id: string
+          channel: string
+          conversation_id: string | null
+          created_at: string
+          id: string
+          lead_id: string | null
+          note: string | null
+          scheduled_for: string
+          status: string
+        }
+        Insert: {
+          business_id: string
+          channel?: string
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          scheduled_for: string
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          channel?: string
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          scheduled_for?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follow_ups_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follow_ups_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follow_ups_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          business_id: string
+          created_at: string
+          customer_name: string
+          estimated_value: number
+          id: string
+          phone: string | null
+          received_at: string
+          ref_code: string
+          service_id: string | null
+          service_requested: string
+          status: string
+          urgency: string
+          zip: string | null
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          customer_name: string
+          estimated_value?: number
+          id?: string
+          phone?: string | null
+          received_at?: string
+          ref_code: string
+          service_id?: string | null
+          service_requested: string
+          status?: string
+          urgency?: string
+          zip?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          customer_name?: string
+          estimated_value?: number
+          id?: string
+          phone?: string | null
+          received_at?: string
+          ref_code?: string
+          service_id?: string | null
+          service_requested?: string
+          status?: string
+          urgency?: string
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          body: string
+          business_id: string
+          conversation_id: string
+          id: string
+          sender: string
+          sent_at: string
+        }
+        Insert: {
+          body: string
+          business_id: string
+          conversation_id: string
+          id?: string
+          sender: string
+          sent_at?: string
+        }
+        Update: {
+          body?: string
+          business_id?: string
+          conversation_id?: string
+          id?: string
+          sender?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          kind: string
+          read_at: string | null
+          title: string
+          tone: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          title: string
+          tone?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          title?: string
+          tone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          base_price: number | null
+          business_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          price_label: string
+          sort_order: number
+        }
+        Insert: {
+          base_price?: number | null
+          business_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          price_label: string
+          sort_order?: number
+        }
+        Update: {
+          base_price?: number | null
+          business_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          price_label?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "services_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_demo_business: { Args: never; Returns: string }
+      has_business_role: {
+        Args: {
+          _business_id: string
+          _role: Database["public"]["Enums"]["business_role"]
+        }
+        Returns: boolean
+      }
+      is_business_member: { Args: { _business_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      business_role: "owner" | "staff"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +797,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      business_role: ["owner", "staff"],
+    },
   },
 } as const
