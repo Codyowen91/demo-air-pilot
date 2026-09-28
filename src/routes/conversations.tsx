@@ -19,7 +19,7 @@ export const Route = createFileRoute("/conversations")({
 });
 
 function ConversationsPage() {
-  const [activeId, setActiveId] = useState(conversations[0].id);
+  const [activeId, setActiveId] = useState(conversations[0]!.id);
   const active = conversations.find((c) => c.id === activeId)!;
 
   return (
