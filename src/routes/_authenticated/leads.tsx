@@ -2,9 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge, UrgencyBadge } from "@/components/ops";
-import { leads, type LeadStatus } from "@/lib/demo-data";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import type { LeadStatus } from "@/lib/demo-data";
+import { useBusiness } from "@/hooks/use-business";
+import { asUrgency, leadsQuery, timeAgo } from "@/lib/business-data";
 
-export const Route = createFileRoute("/leads")({
+export const Route = createFileRoute("/_authenticated/leads")({
   head: () => ({
     meta: [
       { title: "Leads — AI Business Command Center" },
@@ -21,6 +24,13 @@ export const Route = createFileRoute("/leads")({
 const filters: Array<"All" | LeadStatus> = ["All", "New", "Review", "Qualified", "Booked", "Escalated", "Closed"];
 
 function LeadsPage() {
+  const business = useBusiness();
+  const { data } = useSuspenseQuery(leadsQuery(business.id));
+  const leads = data.map((l) => ({
+    id: l.ref_code, name: l.customer_name, phone: l.phone ?? "—", service: l.service_requested,
+    zip: l.zip ?? "—", urgency: asUrgency(l.urgency), status: l.status as LeadStatus,
+    value: Number(l.estimated_value), receivedAt: timeAgo(l.received_at),
+  }));
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const rows = filter === "All" ? leads : leads.filter((l) => l.status === filter);
 
@@ -30,7 +40,7 @@ function LeadsPage() {
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Pipeline</p>
         <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Leads</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {leads.length} leads captured by the AI receptionist · demo data
+          {leads.length} leads captured by the AI receptionist
         </p>
       </div>
 

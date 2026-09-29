@@ -2,9 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/ops";
-import { conversations } from "@/lib/demo-data";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useBusiness } from "@/hooks/use-business";
+import { conversationsQuery, fmtTime, timeAgo } from "@/lib/business-data";
 
-export const Route = createFileRoute("/conversations")({
+export const Route = createFileRoute("/_authenticated/conversations")({
   head: () => ({
     meta: [
       { title: "Conversations — AI Business Command Center" },
@@ -19,8 +21,17 @@ export const Route = createFileRoute("/conversations")({
 });
 
 function ConversationsPage() {
-  const [activeId, setActiveId] = useState(conversations[0]!.id);
-  const active = conversations.find((c) => c.id === activeId)!;
+  const business = useBusiness();
+  const { data } = useSuspenseQuery(conversationsQuery(business.id));
+  const conversations = data.map((c) => ({
+    id: c.id, customer: c.customer_name, phone: c.customer_phone ?? "—", channel: c.channel,
+    lastActive: timeAgo(c.last_active_at), summary: c.summary ?? "", outcome: c.outcome,
+    messages: [...c.messages]
+      .sort((a, b) => a.sent_at.localeCompare(b.sent_at))
+      .map((m) => ({ from: m.sender === "ai" ? "ai" : "customer", text: m.body, time: fmtTime(m.sent_at, business.timezone) })),
+  }));
+  const [activeId, setActiveId] = useState(conversations[0]?.id);
+  const active = conversations.find((c) => c.id === activeId);
 
   return (
     <AppShell>
@@ -28,7 +39,7 @@ function ConversationsPage() {
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Inbox</p>
         <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Conversations</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Customer threads handled by the AI receptionist · demo data
+          Customer threads handled by the AI receptionist
         </p>
       </div>
 
@@ -63,6 +74,7 @@ function ConversationsPage() {
         </div>
 
         {/* Active thread */}
+        {active ? (
         <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-line">
           <div className="flex items-center justify-between border-b border-line bg-paper/60 px-4 py-3">
             <div>
@@ -90,6 +102,9 @@ function ConversationsPage() {
             ))}
           </div>
         </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No conversations yet.</p>
+        )}
       </div>
     </AppShell>
   );

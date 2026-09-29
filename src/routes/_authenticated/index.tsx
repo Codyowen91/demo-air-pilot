@@ -1,9 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Card, SectionLabel, StatusBadge, UrgencyBadge } from "@/components/ops";
-import { dashboardStats, leads, recentActivity } from "@/lib/demo-data";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import type { LeadStatus } from "@/lib/demo-data";
+import { useBusiness } from "@/hooks/use-business";
+import { appointmentsQuery, asUrgency, escalationsQuery, leadsQuery, notificationsQuery, timeAgo } from "@/lib/business-data";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Dashboard — AI Business Command Center" },
@@ -24,12 +27,35 @@ const toneDot = {
 } as const;
 
 function Dashboard() {
+  const business = useBusiness();
+  const { data: leadRows } = useSuspenseQuery(leadsQuery(business.id));
+  const { data: appts } = useSuspenseQuery(appointmentsQuery(business.id));
+  const { data: escs } = useSuspenseQuery(escalationsQuery(business.id));
+  const { data: notes } = useSuspenseQuery(notificationsQuery(business.id));
+  const leads = leadRows.map((l) => ({
+    id: l.id, name: l.customer_name, service: l.service_requested, zip: l.zip ?? "—",
+    urgency: asUrgency(l.urgency), status: l.status as LeadStatus, value: Number(l.estimated_value),
+  }));
+  const bookedAppts = appts.filter((a) => a.status !== "Cancelled");
+  const openEsc = escs.filter((e) => e.status !== "Resolved");
+  const dashboardStats = {
+    newLeads: leads.length,
+    qualifiedLeads: leads.filter((l) => ["Qualified", "Booked"].includes(l.status)).length,
+    bookedAppointments: bookedAppts.length,
+    escalations: openEsc.length,
+    recoveredRevenue: bookedAppts.reduce((s, a) => s + Number(a.value), 0),
+  };
+  const recentActivity = notes.map((n) => ({
+    id: n.id, text: n.title, time: timeAgo(n.created_at),
+    tone: (["emerald", "tomato", "cobalt"].includes(n.tone) ? n.tone : "cobalt") as keyof typeof toneDot,
+  }));
+  const today = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: business.timezone });
   return (
     <AppShell>
       <div className="flex items-end justify-between gap-3 animate-rise">
         <div>
           <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">
-            Today · Thu, Jun 12
+            Today · {today}
           </p>
           <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">
             Command
@@ -43,7 +69,7 @@ function Dashboard() {
           <p className="font-display text-2xl font-black leading-none text-emerald md:text-3xl">
             ${dashboardStats.recoveredRevenue.toLocaleString()}
           </p>
-          <p className="font-mono text-[10px] text-muted-foreground">7-day est.</p>
+          <p className="font-mono text-[10px] text-muted-foreground">Booked value</p>
         </div>
       </div>
 
@@ -53,22 +79,22 @@ function Dashboard() {
           <div className="animate-rise rounded-2xl bg-emerald p-4 text-white ring-1 ring-black/5 [animation-delay:100ms]">
             <p className="font-mono text-[10px] uppercase tracking-[0.15em] opacity-80">New Leads</p>
             <p className="mt-1.5 font-display text-4xl font-black leading-none">{dashboardStats.newLeads}</p>
-            <p className="mt-2 font-mono text-[11px] opacity-85">+12% vs last week</p>
+            <p className="mt-2 font-mono text-[11px] opacity-85">All captured leads</p>
           </div>
           <Card className="animate-rise [animation-delay:160ms]">
             <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Qualified</p>
             <p className="mt-1.5 font-display text-4xl font-black leading-none">{dashboardStats.qualifiedLeads}</p>
-            <p className="mt-2 font-mono text-[11px] text-muted-foreground">65% pass rate</p>
+            <p className="mt-2 font-mono text-[11px] text-muted-foreground">{dashboardStats.newLeads ? Math.round((dashboardStats.qualifiedLeads / dashboardStats.newLeads) * 100) : 0}% pass rate</p>
           </Card>
           <Card className="animate-rise [animation-delay:220ms]">
             <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Booked Appts</p>
             <p className="mt-1.5 font-display text-4xl font-black leading-none">{dashboardStats.bookedAppointments}</p>
-            <p className="mt-2 font-mono text-[11px] text-muted-foreground">6 for tomorrow</p>
+            <p className="mt-2 font-mono text-[11px] text-muted-foreground">{appts.filter((a) => a.status === "Pending").length} pending</p>
           </Card>
           <Card className="animate-rise [animation-delay:280ms]">
             <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Escalations</p>
             <p className="mt-1.5 font-display text-4xl font-black leading-none text-tomato">{dashboardStats.escalations}</p>
-            <p className="mt-2 font-mono text-[11px] text-muted-foreground">1 needs action now</p>
+            <p className="mt-2 font-mono text-[11px] text-muted-foreground">{openEsc.filter((e) => e.urgency === "Urgent").length} urgent</p>
           </Card>
         </div>
       </div>
