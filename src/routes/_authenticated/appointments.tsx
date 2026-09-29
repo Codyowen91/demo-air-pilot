@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { SectionLabel, StatusBadge } from "@/components/ops";
-import { appointments } from "@/lib/demo-data";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useBusiness } from "@/hooks/use-business";
+import { appointmentsQuery, fmtDate, fmtTime } from "@/lib/business-data";
 
 export const Route = createFileRoute("/_authenticated/appointments")({
   head: () => ({
@@ -18,6 +20,14 @@ export const Route = createFileRoute("/_authenticated/appointments")({
 });
 
 function AppointmentsPage() {
+  const business = useBusiness();
+  const tz = business.timezone;
+  const { data } = useSuspenseQuery(appointmentsQuery(business.id));
+  const appointments = data.map((a) => ({
+    id: a.id, customer: a.customer_name, service: a.service_label, date: fmtDate(a.starts_at, tz),
+    window: `${fmtTime(a.starts_at, tz)} – ${fmtTime(a.ends_at, tz)}`, address: a.address ?? "",
+    status: a.status, value: Number(a.value), source: a.source,
+  }));
   const upcoming = appointments.filter((a) => a.status !== "Completed");
   const completed = appointments.filter((a) => a.status === "Completed");
 
@@ -27,7 +37,7 @@ function AppointmentsPage() {
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Schedule</p>
         <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Appointments</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {upcoming.length} upcoming · {completed.length} completed · demo data
+          {upcoming.length} upcoming · {completed.length} completed
         </p>
       </div>
 
