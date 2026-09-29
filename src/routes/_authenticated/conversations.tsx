@@ -4,7 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/ops";
 import { conversations } from "@/lib/demo-data";
 
-export const Route = createFileRoute("/conversations")({
+export const Route = createFileRoute("/_authenticated/conversations")({
   head: () => ({
     meta: [
       { title: "Conversations — AI Business Command Center" },

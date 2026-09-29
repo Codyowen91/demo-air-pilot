@@ -3,7 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { Card, SectionLabel, StatusBadge, UrgencyBadge } from "@/components/ops";
 import { dashboardStats, leads, recentActivity } from "@/lib/demo-data";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Dashboard — AI Business Command Center" },

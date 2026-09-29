@@ -3,7 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { Card, SectionLabel } from "@/components/ops";
 import { businessSettings } from "@/lib/demo-data";
 
-export const Route = createFileRoute("/settings")({
+export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "Settings — AI Business Command Center" },

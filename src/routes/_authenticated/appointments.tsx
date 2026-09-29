@@ -3,7 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { SectionLabel, StatusBadge } from "@/components/ops";
 import { appointments } from "@/lib/demo-data";
 
-export const Route = createFileRoute("/appointments")({
+export const Route = createFileRoute("/_authenticated/appointments")({
   head: () => ({
     meta: [
       { title: "Appointments — AI Business Command Center" },

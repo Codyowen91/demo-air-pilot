@@ -4,7 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { StatusBadge, UrgencyBadge } from "@/components/ops";
 import { leads, type LeadStatus } from "@/lib/demo-data";
 
-export const Route = createFileRoute("/leads")({
+export const Route = createFileRoute("/_authenticated/leads")({
   head: () => ({
     meta: [
       { title: "Leads — AI Business Command Center" },

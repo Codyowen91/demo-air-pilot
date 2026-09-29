@@ -3,7 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { StatusBadge, UrgencyBadge } from "@/components/ops";
 import { escalations } from "@/lib/demo-data";
 
-export const Route = createFileRoute("/escalations")({
+export const Route = createFileRoute("/_authenticated/escalations")({
   head: () => ({
     meta: [
       { title: "Escalations — AI Business Command Center" },
