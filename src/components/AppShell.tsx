@@ -1,6 +1,10 @@
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useBusiness } from "@/hooks/use-business";
 import {
   CalendarDays,
+  LogOut,
   LayoutGrid,
   MessageSquare,
   Settings,
@@ -13,13 +17,22 @@ const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutGrid, exact: true },
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/conversations", label: "Chats", icon: MessageSquare },
-  { to: "/appointments", label: "Appts", icon: CalendarDays, badge: 3 },
+  { to: "/appointments", label: "Appts", icon: CalendarDays, },
   { to: "/escalations", label: "Alerts", icon: ShieldAlert },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 export function AppShell({ children }: { children?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const business = useBusiness();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-paper font-body text-ink antialiased">
@@ -31,7 +44,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </div>
           <div className="leading-tight">
             <p className="font-display text-[15px] font-extrabold tracking-tight">
-              Demo Air HVAC
+              {business.name}
             </p>
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-paper/50">
               AI Command Center
@@ -67,11 +80,14 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </nav>
         <div className="border-t border-sidebar-border px-5 py-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-paper/40">
-            Demo data only
+            Prototype — no live calls or SMS
           </p>
-          <p className="mt-1 text-xs text-paper/60">
-            Prototype — no live calls or SMS.
-          </p>
+          <button
+            onClick={signOut}
+            className="mt-2 flex items-center gap-2 text-xs font-bold text-paper/70 transition-colors duration-200 hover:text-paper"
+          >
+            <LogOut className="size-3.5" /> Sign out
+          </button>
         </div>
       </aside>
 
@@ -84,16 +100,20 @@ export function AppShell({ children }: { children?: ReactNode }) {
             </div>
             <div className="leading-tight">
               <p className="font-display text-[15px] font-extrabold tracking-tight">
-                Demo Air HVAC
+                {business.name}
               </p>
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                 AI Command Center
               </p>
             </div>
           </div>
-          <div className="grid size-9 place-items-center rounded-full bg-ink font-display text-sm font-bold text-paper">
-            J
-          </div>
+          <button
+            onClick={signOut}
+            aria-label="Sign out"
+            className="grid size-9 place-items-center rounded-full bg-ink text-paper"
+          >
+            <LogOut className="size-4" />
+          </button>
         </div>
       </header>
 
