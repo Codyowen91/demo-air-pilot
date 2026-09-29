@@ -58,7 +58,7 @@ function SettingsPage() {
     const { data, error } = await supabase.from("businesses").update(patch).eq("id", business.id).select("id");
     if (error || !data?.length) return setStatus(error?.message ?? "Only the owner can change business details.");
     const { data: u } = await supabase.auth.getUser();
-    await supabase.from("audit_log").insert({ business_id: business.id, actor_user_id: u.user?.id, action: "business_updated", entity_type: "business", entity_id: business.id, details: patch });
+    await supabase.from("audit_log").insert({ business_id: business.id, actor_user_id: u.user?.id ?? null, action: "business_updated", entity_type: "business", entity_id: business.id, details: patch });
     await qc.invalidateQueries({ queryKey: ["business"] });
     setStatus("Saved");
   }

@@ -39,7 +39,7 @@ function EscalationsPage() {
       if (error) throw new Error(error.message);
       const { data: u } = await supabase.auth.getUser();
       await supabase.from("audit_log").insert({
-        business_id: business.id, actor_user_id: u.user?.id, action: `escalation_${status.toLowerCase().replace(" ", "_")}`,
+        business_id: business.id, actor_user_id: u.user?.id ?? null, action: `escalation_${status.toLowerCase().replace(" ", "_")}`,
         entity_type: "escalation", entity_id: id,
       });
     },

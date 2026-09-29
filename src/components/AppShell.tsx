@@ -71,7 +71,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 <span className="flex-1">{item.label === "Chats" ? "Conversations" : item.label === "Appts" ? "Appointments" : item.label === "Alerts" ? "Escalations" : item.label}</span>
                 {"badge" in item && item.badge ? (
                   <span className="grid size-5 place-items-center rounded-full bg-tomato text-[10px] font-bold text-white">
-                    {item.badge}
+                    {String(item.badge)}
                   </span>
                 ) : null}
               </Link>
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               >
                 {"badge" in item && item.badge ? (
                   <span className="absolute right-1/2 top-2 grid size-4 translate-x-2.5 place-items-center rounded-full bg-tomato text-[8px] font-bold text-white">
-                    {item.badge}
+                    {String(item.badge)}
                   </span>
                 ) : null}
                 <item.icon className="size-5" strokeWidth={2} />
