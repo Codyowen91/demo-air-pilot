@@ -52,31 +52,31 @@ function AuthPage() {
   }
 
   const input =
-    "mt-1 w-full rounded-xl bg-paper px-3 py-2.5 text-sm ring-1 ring-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
+    "mt-1 w-full rounded-md bg-paper px-3 py-2.5 text-sm border border-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
 
   return (
     <div className="grid min-h-screen place-items-center bg-paper px-4 font-body text-ink antialiased">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2.5">
-          <div className="grid size-10 place-items-center rounded-xl bg-brand font-display text-lg font-black text-white">D</div>
+          <div className="grid size-10 place-items-center rounded-md bg-brand font-display text-lg font-semibold text-primary-foreground">D</div>
           <div className="leading-tight">
-            <p className="font-display text-base font-extrabold tracking-tight">Demo Air HVAC</p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">AI Command Center</p>
+            <p className="font-display text-base font-semibold tracking-tight">Demo Air HVAC</p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">AI Command Center</p>
           </div>
         </div>
-        <form onSubmit={submit} className="rounded-2xl bg-card p-6 ring-1 ring-line">
-          <h1 className="font-display text-2xl font-black tracking-tight">
+        <form onSubmit={submit} className="rounded-lg bg-card p-6 border border-line">
+          <h1 className="font-display text-2xl font-semibold tracking-tight">
             {mode === "signin" ? "Owner sign in" : "Create owner account"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "signin" ? "Access your business dashboard." : "The first account becomes the business owner."}
           </p>
           <label className="mt-5 block">
-            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Email</span>
+            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Email</span>
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Password</span>
+            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Password</span>
             <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
           </label>
           {msg && (
@@ -84,7 +84,7 @@ function AuthPage() {
           )}
           <button
             disabled={busy}
-            className="mt-5 w-full rounded-full bg-brand px-4 py-2.5 font-display text-sm font-bold text-white transition-colors duration-200 hover:bg-brand-deep disabled:opacity-60"
+            className="mt-5 w-full rounded-md bg-brand px-4 py-2.5 font-display text-sm font-bold text-primary-foreground transition-colors duration-200 hover:bg-brand-deep disabled:opacity-60"
           >
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
           </button>

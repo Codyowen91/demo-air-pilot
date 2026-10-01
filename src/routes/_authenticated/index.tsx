@@ -54,46 +54,46 @@ function Dashboard() {
     <AppShell>
       <div className="flex items-end justify-between gap-3 animate-rise">
         <div>
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">
             Today · {today}
           </p>
-          <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">
+          <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">
             Command
             <br className="md:hidden" /> Center
           </h1>
         </div>
         <div className="shrink-0 text-right">
-          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
             Recovered
           </p>
-          <p className="font-display text-2xl font-black leading-none text-emerald md:text-3xl">
+          <p className="font-display text-2xl font-semibold leading-none text-emerald md:text-3xl">
             ${dashboardStats.recoveredRevenue.toLocaleString()}
           </p>
-          <p className="font-mono text-[10px] text-muted-foreground">Booked value</p>
+          <p className="font-mono text-[11px] text-muted-foreground">Booked value</p>
         </div>
       </div>
 
       <div className="mt-5">
         <SectionLabel>This week</SectionLabel>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="animate-rise rounded-2xl bg-emerald p-4 text-white ring-1 ring-black/5 [animation-delay:100ms]">
-            <p className="font-mono text-[10px] uppercase tracking-[0.15em] opacity-80">New Leads</p>
-            <p className="mt-1.5 font-display text-4xl font-black leading-none">{dashboardStats.newLeads}</p>
+          <div className="animate-rise rounded-lg bg-emerald p-4 text-primary-foreground ring-1 ring-black/5 [animation-delay:100ms]">
+            <p className="font-mono text-[11px] uppercase tracking-wider opacity-80">New Leads</p>
+            <p className="mt-1.5 font-display text-4xl font-semibold leading-none">{dashboardStats.newLeads}</p>
             <p className="mt-2 font-mono text-[11px] opacity-85">All captured leads</p>
           </div>
           <Card className="animate-rise [animation-delay:160ms]">
-            <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Qualified</p>
-            <p className="mt-1.5 font-display text-4xl font-black leading-none">{dashboardStats.qualifiedLeads}</p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Qualified</p>
+            <p className="mt-1.5 font-display text-4xl font-semibold leading-none">{dashboardStats.qualifiedLeads}</p>
             <p className="mt-2 font-mono text-[11px] text-muted-foreground">{dashboardStats.newLeads ? Math.round((dashboardStats.qualifiedLeads / dashboardStats.newLeads) * 100) : 0}% pass rate</p>
           </Card>
           <Card className="animate-rise [animation-delay:220ms]">
-            <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Booked Appts</p>
-            <p className="mt-1.5 font-display text-4xl font-black leading-none">{dashboardStats.bookedAppointments}</p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Booked Appts</p>
+            <p className="mt-1.5 font-display text-4xl font-semibold leading-none">{dashboardStats.bookedAppointments}</p>
             <p className="mt-2 font-mono text-[11px] text-muted-foreground">{appts.filter((a) => a.status === "Pending").length} pending</p>
           </Card>
           <Card className="animate-rise [animation-delay:280ms]">
-            <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Escalations</p>
-            <p className="mt-1.5 font-display text-4xl font-black leading-none text-tomato">{dashboardStats.escalations}</p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Escalations</p>
+            <p className="mt-1.5 font-display text-4xl font-semibold leading-none text-tomato">{dashboardStats.escalations}</p>
             <p className="mt-2 font-mono text-[11px] text-muted-foreground">{openEsc.filter((e) => e.urgency === "Urgent").length} urgent</p>
           </Card>
         </div>
@@ -101,18 +101,18 @@ function Dashboard() {
 
       <section className="mt-6">
         <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="font-display text-lg font-extrabold tracking-tight">Recent leads</h2>
+          <h2 className="font-display text-lg font-semibold tracking-tight">Recent leads</h2>
           <Link
             to="/leads"
-            className="rounded-full bg-brand px-4 py-2 font-display text-sm font-bold text-white transition-colors duration-200 hover:bg-brand-deep"
+            className="rounded-md bg-brand px-4 py-2 font-display text-sm font-bold text-primary-foreground transition-colors duration-200 hover:bg-brand-deep"
           >
             View all
           </Link>
         </div>
-        <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-line">
+        <div className="overflow-hidden rounded-lg bg-card border border-line">
           <div className="flex items-center justify-between border-b border-line bg-paper/60 px-4 py-3">
-            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Lead</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Status / Value</span>
+            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Lead</span>
+            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Status / Value</span>
           </div>
           {leads.slice(0, 4).map((lead, i) => (
             <div
@@ -137,15 +137,15 @@ function Dashboard() {
 
       <section className="mt-6">
         <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="font-display text-lg font-extrabold tracking-tight">Recent activity</h2>
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Live</span>
+          <h2 className="font-display text-lg font-semibold tracking-tight">Recent activity</h2>
+          <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Live</span>
         </div>
         <div className="space-y-2">
           {recentActivity.map((item) => (
-            <div key={item.id} className="flex items-center gap-3 rounded-xl bg-card p-3 ring-1 ring-line">
+            <div key={item.id} className="flex items-center gap-3 rounded-md bg-card p-3 border border-line">
               <span className={`size-2 shrink-0 rounded-full ${toneDot[item.tone]}`} />
               <p className="flex-1 text-pretty text-sm">{item.text}</p>
-              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{item.time}</span>
+              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{item.time}</span>
             </div>
           ))}
         </div>

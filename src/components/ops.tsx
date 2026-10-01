@@ -56,7 +56,7 @@ export function EmergencyBadge() {
 
 export function SimBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground ring-1 ring-dashed ring-line">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground border border-dashed border-line">
       Simulation
     </span>
   );

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated")({
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(businessQuery),
   pendingComponent: () => (
-    <div className="grid min-h-screen place-items-center bg-paper font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+    <div className="grid min-h-screen place-items-center bg-paper font-mono text-xs uppercase tracking-wider text-muted-foreground">
       Loading…
     </div>
   ),
@@ -27,14 +27,14 @@ function Gate() {
   if (!business) {
     return (
       <div className="grid min-h-screen place-items-center bg-paper p-6">
-        <div className="max-w-sm rounded-2xl bg-card p-6 text-center ring-1 ring-line">
-          <h1 className="font-display text-xl font-black">No business access</h1>
+        <div className="max-w-sm rounded-lg bg-card p-6 text-center border border-line">
+          <h1 className="font-display text-xl font-semibold">No business access</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             This account isn't linked to a business. Ask the owner to add you.
           </p>
           <button
             onClick={() => supabase.auth.signOut()}
-            className="mt-4 rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-paper"
+            className="mt-4 rounded-md bg-ink px-4 py-2 font-display text-xs font-bold text-paper"
           >
             Sign out
           </button>

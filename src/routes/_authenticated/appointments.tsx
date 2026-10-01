@@ -34,8 +34,8 @@ function AppointmentsPage() {
   return (
     <AppShell>
       <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Schedule</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Appointments</h1>
+        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Schedule</p>
+        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Appointments</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {upcoming.length} upcoming · {completed.length} completed
         </p>
@@ -45,10 +45,10 @@ function AppointmentsPage() {
         <SectionLabel>Upcoming</SectionLabel>
         <div className="space-y-2">
           {upcoming.map((a) => (
-            <div key={a.id} className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-line transition-colors duration-200 hover:bg-paper sm:flex-row sm:items-center">
-              <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-paper text-center ring-1 ring-line">
+            <div key={a.id} className="flex flex-col gap-3 rounded-lg bg-card p-4 border border-line transition-colors duration-200 hover:bg-paper sm:flex-row sm:items-center">
+              <div className="grid size-12 shrink-0 place-items-center rounded-md bg-paper text-center border border-line">
                 <div>
-                  <p className="font-display text-sm font-black leading-none">{a.date.split(", ")[1]}</p>
+                  <p className="font-display text-sm font-semibold leading-none">{a.date.split(", ")[1]}</p>
                   <p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{a.date.split(",")[0]}</p>
                 </div>
               </div>
@@ -64,7 +64,7 @@ function AppointmentsPage() {
               </div>
               <div className="shrink-0 text-left sm:text-right">
                 <p className="font-mono text-sm font-medium">${a.value.toLocaleString()}</p>
-                <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">{a.source}</p>
+                <p className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{a.source}</p>
               </div>
             </div>
           ))}
@@ -75,7 +75,7 @@ function AppointmentsPage() {
         <SectionLabel>Completed</SectionLabel>
         <div className="space-y-2">
           {completed.map((a) => (
-            <div key={a.id} className="flex items-center gap-3 rounded-2xl bg-card p-4 opacity-70 ring-1 ring-line">
+            <div key={a.id} className="flex items-center gap-3 rounded-lg bg-card p-4 opacity-70 border border-line">
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm font-bold">{a.customer} — {a.service}</p>
                 <p className="font-mono text-[11px] text-muted-foreground">{a.date} · {a.address}</p>

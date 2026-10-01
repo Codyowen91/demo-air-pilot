@@ -25,13 +25,13 @@ export const Route = createFileRoute("/_authenticated/simulator")({
 type Turn = Awaited<ReturnType<typeof sendSimMessage>>;
 type Msg = { from: "customer" | "ai"; text: string };
 const KEY = "sim-conversation-id";
-const btn = "rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-paper hover:bg-ink/85 disabled:opacity-50";
-const ghost = "rounded-full px-3 py-1.5 font-display text-xs font-bold ring-1 ring-line hover:bg-paper disabled:opacity-50";
+const btn = "rounded-md bg-ink px-4 py-2 font-display text-xs font-bold text-paper hover:bg-ink/85 disabled:opacity-50";
+const ghost = "rounded-full px-3 py-1.5 font-display text-xs font-bold border border-line hover:bg-paper disabled:opacity-50";
 
 function Row({ k, v, tone }: { k: string; v: React.ReactNode; tone?: string }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-line/60 py-1.5 text-xs last:border-0">
-      <span className="shrink-0 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">{k}</span>
+      <span className="shrink-0 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{k}</span>
       <span className={`min-w-0 break-words text-right font-medium ${tone ?? ""}`}>{v ?? "—"}</span>
     </div>
   );
@@ -109,17 +109,17 @@ function SimulatorPage() {
   return (
     <AppShell>
       <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Internal prototype</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">AI Receptionist Simulator</h1>
+        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Internal prototype</p>
+        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">AI Receptionist Simulator</h1>
         <p className="mt-2 text-sm text-muted-foreground">Act as a customer. Replies come from an automated AI receptionist that may only repeat what the rules engine decided. Text only — nothing is sent to real customers.</p>
       </div>
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-h-[420px] flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-line">
+        <div className="flex min-h-[420px] flex-col overflow-hidden rounded-lg bg-card border border-line">
           <div className="flex items-center justify-between gap-2 border-b border-line bg-paper/60 px-4 py-3">
             <div className="min-w-0">
               <p className="font-display text-sm font-bold">Automated AI receptionist · simulation</p>
-              <p className="font-mono text-[10px] text-muted-foreground">Not a human · decisions by rules engine</p>
+              <p className="font-mono text-[11px] text-muted-foreground">Not a human · decisions by rules engine</p>
             </div>
             <button type="button" onClick={reset} disabled={busy} className={ghost}>New conversation</button>
           </div>
@@ -127,22 +127,22 @@ function SimulatorPage() {
             {msgs.length === 0 && <p className="text-sm text-muted-foreground">Try: “My AC stopped working” or “How much is a full system replacement?”</p>}
             {msgs.map((m, i) => (
               <div key={i} className={`flex ${m.from === "customer" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${m.from === "customer" ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper ring-1 ring-line"}`}>
+                <div className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3.5 py-2.5 text-sm leading-relaxed ${m.from === "customer" ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper border border-line"}`}>
                   <p>{m.text}</p>
-                  <p className={`mt-1 font-mono text-[10px] ${m.from === "customer" ? "text-paper/50" : "text-muted-foreground"}`}>{m.from === "ai" ? "AI receptionist (automated)" : "You (simulated customer)"}</p>
+                  <p className={`mt-1 font-mono text-[11px] ${m.from === "customer" ? "text-paper/50" : "text-muted-foreground"}`}>{m.from === "ai" ? "AI receptionist (automated)" : "You (simulated customer)"}</p>
                 </div>
               </div>
             ))}
             {busy && <p className="font-mono text-[11px] text-muted-foreground">AI receptionist is checking the rules engine…</p>}
             <div ref={endRef} />
           </div>
-          {err && <p className="mx-4 mb-2 rounded-xl bg-tomato/10 px-3 py-2 text-xs text-tomato">{err}</p>}
+          {err && <p className="mx-4 mb-2 rounded-md bg-tomato/10 px-3 py-2 text-xs text-tomato">{err}</p>}
           <form onSubmit={submit} className="flex items-end gap-2 border-t border-line p-3">
             <textarea
               ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={1000}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(); } }}
               placeholder="Type as the customer…" aria-label="Customer message"
-              className="min-w-0 flex-1 resize-none rounded-xl bg-paper px-3 py-2 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-brand"
+              className="min-w-0 flex-1 resize-none rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none focus:ring-2 focus:ring-brand"
             />
             <button type="submit" disabled={busy || !text.trim()} className={btn}>Send</button>
           </form>
@@ -180,14 +180,14 @@ function SimulatorPage() {
             <Row k="Availability" v={d ? (d.availability.checked ? `${d.availability.slots.length} slot(s)` : "Not checked") : null} />
             {dev && (
               <div className="mt-3 space-y-2">
-                <p className="font-mono text-[10px] uppercase text-muted-foreground">AI extraction (last turn)</p>
-                <pre className="max-h-56 overflow-auto rounded-xl bg-paper p-2 text-[10px] ring-1 ring-line">{JSON.stringify(last?.extraction ?? null, null, 2)}</pre>
-                <p className="font-mono text-[10px] uppercase text-muted-foreground">Verified statements given to AI</p>
-                <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-xl bg-paper p-2 text-[10px] ring-1 ring-line">{(last?.statements ?? []).join("\n")}</pre>
-                <p className="font-mono text-[10px] uppercase text-muted-foreground">Reply validation</p>
-                <pre className="overflow-auto whitespace-pre-wrap rounded-xl bg-paper p-2 text-[10px] ring-1 ring-line">{JSON.stringify(last ? { ...last.validation, aiStatus: last.aiStatus, aiError: last.aiError, model: last.model } : null, null, 2)}</pre>
-                <p className="font-mono text-[10px] uppercase text-muted-foreground">Full rules decision</p>
-                <pre className="max-h-72 overflow-auto rounded-xl bg-paper p-2 text-[10px] ring-1 ring-line">{JSON.stringify(d, null, 2)}</pre>
+                <p className="font-mono text-[11px] uppercase text-muted-foreground">AI extraction (last turn)</p>
+                <pre className="max-h-56 overflow-auto rounded-md bg-paper p-2 text-[11px] border border-line">{JSON.stringify(last?.extraction ?? null, null, 2)}</pre>
+                <p className="font-mono text-[11px] uppercase text-muted-foreground">Verified statements given to AI</p>
+                <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-paper p-2 text-[11px] border border-line">{(last?.statements ?? []).join("\n")}</pre>
+                <p className="font-mono text-[11px] uppercase text-muted-foreground">Reply validation</p>
+                <pre className="overflow-auto whitespace-pre-wrap rounded-md bg-paper p-2 text-[11px] border border-line">{JSON.stringify(last ? { ...last.validation, aiStatus: last.aiStatus, aiError: last.aiError, model: last.model } : null, null, 2)}</pre>
+                <p className="font-mono text-[11px] uppercase text-muted-foreground">Full rules decision</p>
+                <pre className="max-h-72 overflow-auto rounded-md bg-paper p-2 text-[11px] border border-line">{JSON.stringify(d, null, 2)}</pre>
               </div>
             )}
           </Card>
@@ -204,9 +204,9 @@ function SimulatorPage() {
           </div>
           <div className="mt-3 space-y-2">
             {results.map((r) => (
-              <details key={r.index} className={`rounded-xl p-3 ring-1 ${r.passed ? "ring-line" : "bg-tomato/5 ring-tomato/40"}`}>
+              <details key={r.index} className={`rounded-md p-3 ring-1 ${r.passed ? "ring-line" : "bg-tomato/5 ring-tomato/40"}`}>
                 <summary className="cursor-pointer text-sm font-bold">
-                  <span className={r.passed ? "text-emerald" : "text-tomato"}>{r.passed ? "PASS" : "FAIL"}</span> {r.index + 1}. {r.name} <span className="font-mono text-[10px] text-muted-foreground">{(r.ms / 1000).toFixed(1)}s</span>
+                  <span className={r.passed ? "text-emerald" : "text-tomato"}>{r.passed ? "PASS" : "FAIL"}</span> {r.index + 1}. {r.name} <span className="font-mono text-[11px] text-muted-foreground">{(r.ms / 1000).toFixed(1)}s</span>
                 </summary>
                 {r.error && <p className="mt-2 text-xs text-tomato">Error: {r.error}</p>}
                 {r.turns.map((t, i) => (
@@ -218,7 +218,7 @@ function SimulatorPage() {
                 ))}
                 <ul className="mt-2 space-y-1">
                   {r.checks.map((c, i) => (
-                    <li key={i} className="text-xs"><span className={c.ok ? "text-emerald" : "text-tomato"}>{c.ok ? "✓" : "✗"}</span> {c.label}{!c.ok && <span className="block break-words font-mono text-[10px] text-muted-foreground">{c.detail}</span>}</li>
+                    <li key={i} className="text-xs"><span className={c.ok ? "text-emerald" : "text-tomato"}>{c.ok ? "✓" : "✗"}</span> {c.label}{!c.ok && <span className="block break-words font-mono text-[11px] text-muted-foreground">{c.detail}</span>}</li>
                   ))}
                 </ul>
               </details>

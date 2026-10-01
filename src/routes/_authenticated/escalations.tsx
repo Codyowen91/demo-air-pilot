@@ -36,8 +36,8 @@ function EscalationsPage() {
   return (
     <AppShell>
       <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Needs a human</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Escalations</h1>
+        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Needs a human</p>
+        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Escalations</h1>
         <p className="mt-2 text-sm text-muted-foreground">{counts.escalation + counts.staff_follow_up} need attention</p>
       </div>
 
@@ -54,9 +54,9 @@ function EscalationsPage() {
         {open.length === 0 && <p className="text-sm text-muted-foreground">Nothing open right now.</p>}
         {open.map((e) => (
           <Link key={e.id} to="/escalations/$id" params={{ id: e.id }}
-            className={`block rounded-2xl p-4 ring-1 transition-colors hover:bg-paper ${e.is_emergency ? "bg-tomato/5 ring-2 ring-tomato" : "bg-card ring-line"}`}>
+            className={`block rounded-lg p-4 ring-1 transition-colors hover:bg-paper ${e.is_emergency ? "bg-tomato/5 ring-2 ring-tomato" : "bg-card ring-line"}`}>
             {e.is_emergency && (
-              <p className="mb-2 inline-block rounded-full bg-tomato px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wide text-white">Emergency</p>
+              <p className="mb-2 inline-block rounded-full bg-tomato px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wide text-primary-foreground">Emergency</p>
             )}
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
@@ -64,11 +64,11 @@ function EscalationsPage() {
                   <p className="font-display text-sm font-bold">{e.customer_name}</p>
                   <UrgencyBadge urgency={asUrgency(e.urgency)} />
                   <StatusBadge status={e.status} />
-                  {e.is_simulation && <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">AI simulator</span>}
+                  {e.is_simulation && <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">AI simulator</span>}
                 </div>
                 <p className={`mt-1 break-words font-display text-sm font-bold ${e.is_emergency ? "text-tomato" : ""}`}>{e.reason}</p>
               </div>
-              <span className="font-mono text-[10px] text-muted-foreground">{fmtDate(e.raised_at, tz)} · {fmtTime(e.raised_at, tz)}</span>
+              <span className="font-mono text-[11px] text-muted-foreground">{fmtDate(e.raised_at, tz)} · {fmtTime(e.raised_at, tz)}</span>
             </div>
             <p className="mt-2 font-display text-xs font-bold text-brand">Review →</p>
           </Link>
@@ -77,10 +77,10 @@ function EscalationsPage() {
 
       {resolved.length > 0 && (
         <div className="mt-6">
-          <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Resolved (history)</p>
+          <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Resolved (history)</p>
           <div className="space-y-2">
             {resolved.map((e) => (
-              <Link key={e.id} to="/escalations/$id" params={{ id: e.id }} className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line hover:bg-paper">
+              <Link key={e.id} to="/escalations/$id" params={{ id: e.id }} className="flex items-center gap-3 rounded-lg bg-card p-4 border border-line hover:bg-paper">
                 <div className="min-w-0 flex-1">
                   <p className="break-words font-display text-sm font-bold">{e.is_emergency ? "Emergency · " : ""}{e.customer_name} — {e.reason}</p>
                   <p className="font-mono text-[11px] text-muted-foreground">{fmtDate(e.raised_at, tz)} · {fmtTime(e.raised_at, tz)}</p>

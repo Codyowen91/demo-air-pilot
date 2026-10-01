@@ -23,12 +23,12 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 const inputCls =
-  "mt-1 w-full rounded-xl bg-paper px-3 py-2 text-sm ring-1 ring-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
+  "mt-1 w-full rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
 const smallBtn =
-  "rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-paper transition-colors duration-200 hover:bg-ink/85 disabled:opacity-50";
-const ghostBtn = "rounded-full px-3 py-1.5 font-display text-[11px] font-bold ring-1 ring-line transition-colors hover:bg-paper";
+  "rounded-md bg-ink px-4 py-2 font-display text-xs font-bold text-paper transition-colors duration-200 hover:bg-ink/85 disabled:opacity-50";
+const ghostBtn = "rounded-full px-3 py-1.5 font-display text-[11px] font-bold border border-line transition-colors hover:bg-paper";
 const saveBtn =
-  "rounded-full bg-brand px-5 py-2 font-display text-xs font-bold text-white transition-colors duration-200 hover:bg-brand-deep disabled:opacity-50";
+  "rounded-md bg-brand px-5 py-2 font-display text-xs font-bold text-primary-foreground transition-colors duration-200 hover:bg-brand-deep disabled:opacity-50";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Hour = { day: string; closed: boolean; open: string; close: string };
@@ -43,7 +43,7 @@ function normalizeHours(raw: unknown): Hour[] {
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{children}</span>;
+  return <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{children}</span>;
 }
 
 function Status({ s }: { s: string | null }) {
@@ -61,8 +61,8 @@ function SettingsPage() {
   return (
     <AppShell>
       <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Configuration</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Settings</h1>
+        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Configuration</p>
+        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Settings</h1>
         <p className="mt-2 text-sm text-muted-foreground">What the AI receptionist knows about your business</p>
       </div>
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
@@ -164,7 +164,7 @@ function ServiceArea() {
       <SectionLabel>Service area (ZIP codes)</SectionLabel>
       <div className="flex flex-wrap gap-2">
         {zips.map((zip) => (
-          <span key={zip} className="inline-flex items-center gap-1.5 rounded-full bg-paper py-1.5 pl-3 pr-1.5 font-mono text-xs ring-1 ring-line">
+          <span key={zip} className="inline-flex items-center gap-1.5 rounded-md bg-paper py-1.5 pl-3 pr-1.5 font-mono text-xs border border-line">
             {zip}
             <button type="button" aria-label={`Remove ${zip}`} onClick={() => { setZips(zips.filter((x) => x !== zip)); setStatus("Unsaved changes"); }}
               className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-tomato/15 hover:text-tomato">×</button>
@@ -243,7 +243,7 @@ function Services() {
               <div className="min-w-0">
                 <p className="text-sm font-medium">
                   {s.name}
-                  {!s.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}
+                  {!s.is_active && <span className="ml-2 font-mono text-[11px] uppercase text-muted-foreground">Disabled</span>}
                 </p>
                 {s.description && <p className="text-xs text-muted-foreground">{s.description}</p>}
                 <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
@@ -266,7 +266,7 @@ function Services() {
 
 function ServiceForm({ s, onSubmit, onCancel }: { s: ServiceRow | null; onSubmit: (e: React.FormEvent<HTMLFormElement>, s: ServiceRow | null) => void; onCancel: () => void }) {
   return (
-    <form onSubmit={(e) => onSubmit(e, s)} className="my-3 grid gap-3 rounded-xl bg-paper p-3 ring-1 ring-line sm:grid-cols-2">
+    <form onSubmit={(e) => onSubmit(e, s)} className="my-3 grid gap-3 rounded-md bg-paper p-3 border border-line sm:grid-cols-2">
       <label className="block"><Label>Service name</Label><input name="name" defaultValue={s?.name ?? ""} className={`${inputCls} bg-card`} /></label>
       <label className="block"><Label>Price or range</Label><input name="price" defaultValue={s?.price_label ?? ""} placeholder="$89 or $150–$300" className={`${inputCls} bg-card`} /></label>
       <label className="block sm:col-span-2"><Label>Description</Label><input name="description" defaultValue={s?.description ?? ""} className={`${inputCls} bg-card`} /></label>
@@ -309,9 +309,9 @@ function Hours() {
               <span className="font-mono text-[11px] text-muted-foreground">Closed</span>
             ) : (
               <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                <input type="time" value={h.open} onChange={(e) => set(i, { open: e.target.value })} aria-label={`${h.day} opening time`} className="rounded-lg bg-paper px-2 py-1 ring-1 ring-line" />
+                <input type="time" value={h.open} onChange={(e) => set(i, { open: e.target.value })} aria-label={`${h.day} opening time`} className="rounded-lg bg-paper px-2 py-1 border border-line" />
                 –
-                <input type="time" value={h.close} onChange={(e) => set(i, { close: e.target.value })} aria-label={`${h.day} closing time`} className="rounded-lg bg-paper px-2 py-1 ring-1 ring-line" />
+                <input type="time" value={h.close} onChange={(e) => set(i, { close: e.target.value })} aria-label={`${h.day} closing time`} className="rounded-lg bg-paper px-2 py-1 border border-line" />
               </div>
             )}
           </div>
@@ -375,8 +375,8 @@ function EmergencyRules() {
               </div>
             ) : (
               <>
-                <span className="min-w-0 flex-1">{r.description}{!r.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}
-                  <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">Triggers: {r.keywords.length ? r.keywords.join(", ") : "none — this rule cannot match"}</span>
+                <span className="min-w-0 flex-1">{r.description}{!r.is_active && <span className="ml-2 font-mono text-[11px] uppercase text-muted-foreground">Disabled</span>}
+                  <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground">Triggers: {r.keywords.length ? r.keywords.join(", ") : "none — this rule cannot match"}</span>
                 </span>
                 <div className="flex shrink-0 gap-1.5">
                   <button type="button" className={ghostBtn} onClick={() => { setEditing(r.id); setText(r.description); setKw(r.keywords.join(", ")); }}>Edit</button>
