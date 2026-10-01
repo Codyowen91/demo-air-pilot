@@ -209,6 +209,9 @@ export type Database = {
         Row: {
           action: string
           business_id: string
+          condition_type: string
+          condition_value: number | null
+          context_keywords: string[]
           created_at: string
           description: string
           id: string
@@ -220,6 +223,9 @@ export type Database = {
         Insert: {
           action?: string
           business_id: string
+          condition_type?: string
+          condition_value?: number | null
+          context_keywords?: string[]
           created_at?: string
           description: string
           id?: string
@@ -231,6 +237,9 @@ export type Database = {
         Update: {
           action?: string
           business_id?: string
+          condition_type?: string
+          condition_value?: number | null
+          context_keywords?: string[]
           created_at?: string
           description?: string
           id?: string

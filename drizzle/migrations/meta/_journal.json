@@ -29,6 +29,13 @@
       "when": 1790817985198,
       "tag": "0003_book_slot_source_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790819075490,
+      "tag": "0004_conditional_rules",
+      "breakpoints": true
     }
   ]
 }
