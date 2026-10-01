@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel } from "@/components/ops";
+import { Card, SectionLabel, PageHeader } from "@/components/ops";
 import { useBusiness } from "@/hooks/use-business";
 import { checkServiceArea, evaluateEscalation, getPrice, runRulesTestSuite } from "@/lib/rules-engine.functions";
 import type { Suite } from "@/lib/rules-engine/tests";
@@ -22,8 +22,8 @@ export const Route = createFileRoute("/_authenticated/rules-tests")({
   component: RulesTestsPage,
 });
 
-const inputCls = "w-full rounded-xl bg-paper px-3 py-2 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-brand";
-const btn = "rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-paper hover:bg-ink/85 disabled:opacity-50";
+const inputCls = "w-full rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none focus:ring-2 focus:ring-brand";
+const btn = "inline-flex min-h-10 items-center justify-center rounded-md bg-ink px-4 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-50";
 
 function RulesTestsPage() {
   const b = useBusiness();
@@ -50,11 +50,7 @@ function RulesTestsPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Developer</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Rules engine tests</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Deterministic decisions from your saved settings. No AI is involved.</p>
-      </div>
+      <PageHeader eyebrow={<>Developer</>} title={<>Rules engine tests</>} description={<>Deterministic decisions from your saved settings. No AI is involved.</>} />
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
         <Card>
@@ -68,9 +64,9 @@ function RulesTestsPage() {
             <div className="mt-4">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="suite-summary">
                 {[["Total", suite.total], ["Passed", suite.passed], ["Failed", suite.failed], ["Pass rate", `${suite.passPct}%`]].map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-paper p-3 ring-1 ring-line">
-                    <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">{k}</p>
-                    <p className="font-display text-xl font-black">{v}</p>
+                  <div key={k} className="rounded-md bg-paper p-3 border border-line">
+                    <p className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{k}</p>
+                    <p className="font-display text-xl font-semibold">{v}</p>
                   </div>
                 ))}
               </div>
@@ -78,7 +74,7 @@ function RulesTestsPage() {
                 <div className="mt-4">
                   <SectionLabel>Failed tests</SectionLabel>
                   {failed.map((r) => (
-                    <div key={r.category + r.name} className="mb-2 rounded-xl bg-paper p-3 text-xs ring-1 ring-line">
+                    <div key={r.category + r.name} className="mb-2 rounded-md bg-paper p-3 text-xs border border-line">
                       <p className="font-bold text-tomato">{r.category} — {r.name}</p>
                       <p className="mt-1 break-all font-mono">Expected: {r.expected}</p>
                       <p className="break-all font-mono">Actual: {r.actual}</p>
@@ -108,7 +104,7 @@ function RulesTestsPage() {
             <div className="flex min-w-0 gap-2"><input aria-label="Customer message" value={msg} onChange={(e) => setMsg(e.target.value)} className={inputCls} />
               <button type="button" className={btn} onClick={() => ask(escFn({ data: { businessId: b.id, message: msg } }))}>Escalate?</button></div>
           </div>
-          {out && <pre data-testid="decision-output" className="mt-3 overflow-x-auto rounded-xl bg-paper p-3 font-mono text-[11px] ring-1 ring-line">{out}</pre>}
+          {out && <pre data-testid="decision-output" className="mt-3 overflow-x-auto rounded-md bg-paper p-3 font-mono text-[11px] border border-line">{out}</pre>}
         </Card>
       </div>
     </AppShell>

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel, StatusBadge, UrgencyBadge } from "@/components/ops";
+import { btnDark, btnPrimary, Card, EmergencyBadge, SectionLabel, SimBadge, StatusBadge, UrgencyBadge } from "@/components/ops";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusiness } from "@/hooks/use-business";
 import { asUrgency, escalationQuery, fmtDate, fmtTime } from "@/lib/business-data";
@@ -82,19 +82,19 @@ function ReviewPage() {
     <AppShell>
       <Link to="/escalations" className="inline-flex min-h-11 items-center font-display text-sm font-bold text-brand">← Back to escalations</Link>
       {e.is_emergency && (
-        <div className="mt-2 rounded-2xl bg-tomato p-4 text-white" role="alert">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">Emergency</p>
-          <p className="mt-1 font-display text-lg font-black leading-tight">{e.reason}</p>
-          <p className="mt-1 text-xs opacity-90">Raised by the rules engine. Resolving the staff task does not change this decision.</p>
+        <div className="mt-2 rounded-lg border border-tomato/40 border-l-4 border-l-tomato bg-tomato-soft p-4 text-ink" role="alert">
+          <p className="text-xs font-bold uppercase tracking-wider text-tomato">⚠ Emergency</p>
+          <p className="mt-1 font-display text-lg font-semibold leading-tight">{e.reason}</p>
+          <p className="mt-1 text-xs text-ink/75">Raised by the rules engine. Resolving the staff task does not change this decision.</p>
         </div>
       )}
       <div className="mt-3">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">{isFollowUp ? "Staff follow-up" : "Escalation"} · {e.ref_code}</p>
-        <h1 className="mt-1 break-words font-display text-[26px] font-black leading-[1] tracking-tight md:text-3xl">{e.customer_name}</h1>
+        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">{isFollowUp ? "Staff follow-up" : "Escalation"} · {e.ref_code}</p>
+        <h1 className="mt-1 break-words font-display text-[26px] font-semibold leading-[1] tracking-tight md:text-3xl">{e.customer_name}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <UrgencyBadge urgency={asUrgency(e.urgency)} />
           <StatusBadge status={e.status} />
-          <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">{e.is_simulation ? "From AI simulator" : "Demo record"}</span>
+          {e.is_emergency && <EmergencyBadge />}{e.is_simulation ? <SimBadge /> : <span className="text-xs text-muted-foreground">Demo record</span>}
         </div>
       </div>
 
@@ -110,8 +110,8 @@ function ReviewPage() {
           </dl>
           {e.trigger_message && (
             <div className="mt-3">
-              <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">Original customer message</p>
-              <p className="mt-1 break-words rounded-xl bg-paper p-3 text-sm ring-1 ring-line">"{e.trigger_message}"</p>
+              <p className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Original customer message</p>
+              <p className="mt-1 break-words rounded-md bg-paper p-3 text-sm border border-line">"{e.trigger_message}"</p>
             </div>
           )}
         </Card>
@@ -150,14 +150,14 @@ function ReviewPage() {
           {e.status === "Resolved" ? (
             <div className="text-sm">
               <p className="font-bold text-emerald">Resolved {e.resolved_at ? `${fmtDate(e.resolved_at, tz)} · ${fmtTime(e.resolved_at, tz)}` : ""}</p>
-              <p className="mt-1 break-words rounded-xl bg-paper p-3 ring-1 ring-line">{show(e.resolution_note)}</p>
+              <p className="mt-1 break-words rounded-md bg-paper p-3 border border-line">{show(e.resolution_note)}</p>
               <p className="mt-2 text-xs text-muted-foreground">Resolved records stay in history and can't be reopened.</p>
             </div>
           ) : (
             <div className="space-y-3">
               {e.status === "New" && (
                 <button disabled={setStatus.isPending} onClick={() => setStatus.mutate(work)}
-                  className="min-h-11 w-full rounded-full bg-brand px-4 font-display text-sm font-bold text-white hover:bg-brand-deep disabled:opacity-50">
+                  className="min-h-11 w-full rounded-md bg-brand px-4 font-display text-sm font-bold text-primary-foreground hover:bg-brand-deep disabled:opacity-50">
                   Mark {work}
                 </button>
               )}
@@ -166,9 +166,9 @@ function ReviewPage() {
                   <label className="block text-sm font-bold" htmlFor="note">Resolution note (required)</label>
                   <textarea id="note" value={note} onChange={(x) => setNote(x.target.value)} maxLength={1000} rows={3}
                     placeholder="What was done? e.g. Called the customer and dispatched a technician."
-                    className="w-full rounded-xl bg-paper p-3 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-brand" />
+                    className="w-full rounded-md bg-paper p-3 text-sm border border-line outline-none focus:ring-2 focus:ring-brand" />
                   <button disabled={setStatus.isPending || !canResolve} onClick={() => setStatus.mutate("Resolved")}
-                    className="min-h-11 w-full rounded-full bg-ink px-4 font-display text-sm font-bold text-paper disabled:opacity-50">
+                    className="min-h-11 w-full rounded-md bg-ink px-4 font-display text-sm font-bold text-paper disabled:opacity-50">
                     Resolve
                   </button>
                   {!canResolve && <p className="text-xs text-muted-foreground">Write at least 5 characters to resolve.</p>}
@@ -191,9 +191,9 @@ function ReviewPage() {
           <div className="space-y-3">
             {(msgs ?? []).map((m) => (
               <div key={m.id} className={`flex ${m.sender === "ai" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] break-words rounded-2xl px-3.5 py-2.5 text-sm ${m.sender === "ai" ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper ring-1 ring-line"}`}>
+                <div className={`max-w-[85%] break-words rounded-lg px-3.5 py-2.5 text-sm ${m.sender === "ai" ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper border border-line"}`}>
                   <p>{m.body}</p>
-                  <p className={`mt-1 font-mono text-[10px] ${m.sender === "ai" ? "text-paper/50" : "text-muted-foreground"}`}>{m.sender === "ai" ? "AI receptionist" : "Customer"} · {fmtTime(m.sent_at, tz)}</p>
+                  <p className={`mt-1 font-mono text-[11px] ${m.sender === "ai" ? "text-paper/50" : "text-muted-foreground"}`}>{m.sender === "ai" ? "AI receptionist" : "Customer"} · {fmtTime(m.sent_at, tz)}</p>
                 </div>
               </div>
             ))}

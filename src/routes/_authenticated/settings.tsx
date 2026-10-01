@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel } from "@/components/ops";
+import { Card, SectionLabel, PageHeader } from "@/components/ops";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,12 +23,14 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 const inputCls =
-  "mt-1 w-full rounded-xl bg-paper px-3 py-2 text-sm ring-1 ring-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
+  "mt-1 w-full rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
 const smallBtn =
-  "rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-paper transition-colors duration-200 hover:bg-ink/85 disabled:opacity-50";
-const ghostBtn = "rounded-full px-3 py-1.5 font-display text-[11px] font-bold ring-1 ring-line transition-colors hover:bg-paper";
+  "inline-flex min-h-10 items-center justify-center rounded-md bg-ink px-4 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 disabled:opacity-50";
+const ghostBtn = "inline-flex min-h-10 items-center justify-center rounded-md border border-line bg-card px-3 text-sm font-semibold transition-colors hover:bg-paper";
 const saveBtn =
-  "rounded-full bg-brand px-5 py-2 font-display text-xs font-bold text-white transition-colors duration-200 hover:bg-brand-deep disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand-deep disabled:opacity-50";
+
+const SECTIONS = [["business", "Business"], ["service-area", "Service area"], ["services", "Services"], ["hours", "Hours"], ["emergency", "Emergency rules"], ["ai", "AI receptionist"], ["testing", "Testing"]] as const;
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Hour = { day: string; closed: boolean; open: string; close: string };
@@ -43,7 +45,7 @@ function normalizeHours(raw: unknown): Hour[] {
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{children}</span>;
+  return <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{children}</span>;
 }
 
 function Status({ s }: { s: string | null }) {
@@ -60,17 +62,39 @@ function useStatus() {
 function SettingsPage() {
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Configuration</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Settings</h1>
-        <p className="mt-2 text-sm text-muted-foreground">What the AI receptionist knows about your business</p>
-      </div>
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <BusinessInfo />
-        <ServiceArea />
-        <div className="lg:col-span-2"><Services /></div>
-        <Hours />
-        <EmergencyRules />
+      <PageHeader eyebrow={<>Configuration</>} title={<>Settings</>} description={<>What the AI receptionist knows about your business</>} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="lg:sticky lg:top-8 lg:self-start">
+          <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-0.5">
+            {SECTIONS.map(([id, label]) => (
+              <li key={id}><a href={`#${id}`} className="inline-flex min-h-10 items-center rounded-md border border-line bg-card px-3 text-sm font-medium text-ink/80 transition-colors hover:text-ink lg:w-full lg:border-transparent lg:bg-transparent lg:hover:bg-card">{label}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0 space-y-6">
+          <section id="business" className="scroll-mt-24"><BusinessInfo /></section>
+          <section id="service-area" className="scroll-mt-24"><ServiceArea /></section>
+          <section id="services" className="scroll-mt-24"><Services /></section>
+          <section id="hours" className="scroll-mt-24"><Hours /></section>
+          <section id="emergency" className="scroll-mt-24"><EmergencyRules /></section>
+          <section id="ai" className="scroll-mt-24">
+            <Card>
+              <SectionLabel>AI receptionist</SectionLabel>
+              <p className="text-sm text-muted-foreground">Text-only simulation. The AI only rewords what the rules engine decided from the settings above.</p>
+              <Link to="/simulator" className={`${ghostBtn} mt-4`}>Open AI receptionist simulator →</Link>
+            </Card>
+          </section>
+          <section id="testing" className="scroll-mt-24">
+            <Card>
+              <SectionLabel>Testing</SectionLabel>
+              <p className="text-sm text-muted-foreground">Run the rules engine and staff review test suites, or the simulator scenarios.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link to="/rules-tests" className={ghostBtn}>Rules engine & staff review tests →</Link>
+                <Link to="/simulator" className={ghostBtn}>Simulator scenarios →</Link>
+              </div>
+            </Card>
+          </section>
+        </div>
       </div>
     </AppShell>
   );
@@ -164,10 +188,10 @@ function ServiceArea() {
       <SectionLabel>Service area (ZIP codes)</SectionLabel>
       <div className="flex flex-wrap gap-2">
         {zips.map((zip) => (
-          <span key={zip} className="inline-flex items-center gap-1.5 rounded-full bg-paper py-1.5 pl-3 pr-1.5 font-mono text-xs ring-1 ring-line">
+          <span key={zip} className="inline-flex items-center gap-1.5 rounded-md bg-paper py-1.5 pl-3 pr-1.5 font-mono text-xs border border-line">
             {zip}
             <button type="button" aria-label={`Remove ${zip}`} onClick={() => { setZips(zips.filter((x) => x !== zip)); setStatus("Unsaved changes"); }}
-              className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-tomato/15 hover:text-tomato">×</button>
+              className="-my-2 -mr-2 grid size-9 place-items-center rounded-full text-base text-muted-foreground hover:bg-tomato/15 hover:text-tomato">×</button>
           </span>
         ))}
         {zips.length === 0 && <p className="text-sm text-muted-foreground">No ZIP codes yet.</p>}
@@ -243,7 +267,7 @@ function Services() {
               <div className="min-w-0">
                 <p className="text-sm font-medium">
                   {s.name}
-                  {!s.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}
+                  {!s.is_active && <span className="ml-2 font-mono text-[11px] uppercase text-muted-foreground">Disabled</span>}
                 </p>
                 {s.description && <p className="text-xs text-muted-foreground">{s.description}</p>}
                 <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
@@ -266,7 +290,7 @@ function Services() {
 
 function ServiceForm({ s, onSubmit, onCancel }: { s: ServiceRow | null; onSubmit: (e: React.FormEvent<HTMLFormElement>, s: ServiceRow | null) => void; onCancel: () => void }) {
   return (
-    <form onSubmit={(e) => onSubmit(e, s)} className="my-3 grid gap-3 rounded-xl bg-paper p-3 ring-1 ring-line sm:grid-cols-2">
+    <form onSubmit={(e) => onSubmit(e, s)} className="my-3 grid gap-3 rounded-md bg-paper p-3 border border-line sm:grid-cols-2">
       <label className="block"><Label>Service name</Label><input name="name" defaultValue={s?.name ?? ""} className={`${inputCls} bg-card`} /></label>
       <label className="block"><Label>Price or range</Label><input name="price" defaultValue={s?.price_label ?? ""} placeholder="$89 or $150–$300" className={`${inputCls} bg-card`} /></label>
       <label className="block sm:col-span-2"><Label>Description</Label><input name="description" defaultValue={s?.description ?? ""} className={`${inputCls} bg-card`} /></label>
@@ -309,9 +333,9 @@ function Hours() {
               <span className="font-mono text-[11px] text-muted-foreground">Closed</span>
             ) : (
               <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                <input type="time" value={h.open} onChange={(e) => set(i, { open: e.target.value })} aria-label={`${h.day} opening time`} className="rounded-lg bg-paper px-2 py-1 ring-1 ring-line" />
+                <input type="time" value={h.open} onChange={(e) => set(i, { open: e.target.value })} aria-label={`${h.day} opening time`} className="rounded-lg bg-paper px-2 py-1 border border-line" />
                 –
-                <input type="time" value={h.close} onChange={(e) => set(i, { close: e.target.value })} aria-label={`${h.day} closing time`} className="rounded-lg bg-paper px-2 py-1 ring-1 ring-line" />
+                <input type="time" value={h.close} onChange={(e) => set(i, { close: e.target.value })} aria-label={`${h.day} closing time`} className="rounded-lg bg-paper px-2 py-1 border border-line" />
               </div>
             )}
           </div>
@@ -375,8 +399,8 @@ function EmergencyRules() {
               </div>
             ) : (
               <>
-                <span className="min-w-0 flex-1">{r.description}{!r.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}
-                  <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">Triggers: {r.keywords.length ? r.keywords.join(", ") : "none — this rule cannot match"}</span>
+                <span className="min-w-0 flex-1">{r.description}{!r.is_active && <span className="ml-2 font-mono text-[11px] uppercase text-muted-foreground">Disabled</span>}
+                  <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground">Triggers: {r.keywords.length ? r.keywords.join(", ") : "none — this rule cannot match"}</span>
                 </span>
                 <div className="flex shrink-0 gap-1.5">
                   <button type="button" className={ghostBtn} onClick={() => { setEditing(r.id); setText(r.description); setKw(r.keywords.join(", ")); }}>Edit</button>
@@ -395,7 +419,7 @@ function EmergencyRules() {
         <button type="button" onClick={add} className={smallBtn}>+ Add rule</button>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="flex flex-wrap gap-3"><Link to="/rules-tests" className="font-mono text-[11px] text-cobalt underline-offset-2 hover:underline">Run rules engine tests →</Link><Link to="/simulator" className="font-mono text-[11px] text-cobalt underline-offset-2 hover:underline">AI receptionist simulator →</Link></span>
+        <span className="flex flex-wrap gap-3"><Link to="/rules-tests" className="inline-flex min-h-11 items-center text-sm font-semibold text-cobalt underline-offset-2 hover:underline">Run rules engine tests →</Link><Link to="/simulator" className="inline-flex min-h-11 items-center text-sm font-semibold text-cobalt underline-offset-2 hover:underline">AI receptionist simulator →</Link></span>
         <Status s={status} />
       </div>
     </Card>

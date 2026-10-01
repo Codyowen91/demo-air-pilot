@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
-import { SectionLabel, StatusBadge } from "@/components/ops";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { SectionLabel, StatusBadge, PageHeader } from "@/components/ops";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useBusiness } from "@/hooks/use-business";
 import { appointmentsQuery, fmtDate, fmtTime } from "@/lib/business-data";
 
@@ -28,27 +29,47 @@ function AppointmentsPage() {
     window: `${fmtTime(a.starts_at, tz)} – ${fmtTime(a.ends_at, tz)}`, address: a.address ?? "",
     status: a.status, value: Number(a.value), source: a.source,
   }));
+  const { data: slots } = useQuery({
+    queryKey: ["open-slots", business.id],
+    queryFn: async () => (await supabase.from("availability_slots").select("id, starts_at, ends_at, is_booked").eq("business_id", business.id).gte("starts_at", new Date().toISOString()).order("starts_at").limit(40)).data ?? [],
+  });
+  const openSlots = (slots ?? []).filter((s) => !s.is_booked);
+  const bookedSlots = (slots ?? []).filter((s) => s.is_booked).length;
   const upcoming = appointments.filter((a) => a.status !== "Completed");
   const completed = appointments.filter((a) => a.status === "Completed");
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Schedule</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Appointments</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {upcoming.length} upcoming · {completed.length} completed
-        </p>
-      </div>
+      <PageHeader eyebrow={<>Schedule</>} title={<>Appointments</>} description={<>{upcoming.length} upcoming · {completed.length} completed</>} />
 
-      <div className="mt-5">
-        <SectionLabel>Upcoming</SectionLabel>
+      <section className="mb-6 rounded-lg border border-line bg-card p-5 shadow-card">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-base font-semibold">Upcoming time slots</h2>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded border border-emerald/30 bg-emerald/10 px-2 py-1 text-emerald"><span aria-hidden className="size-2 rounded-full border-2 border-emerald" />{openSlots.length} available</span>
+            <span className="inline-flex items-center gap-1.5 rounded border border-line bg-surface px-2 py-1 text-ink/75"><span aria-hidden className="size-2 rounded-full bg-ink/60" />{bookedSlots} booked</span>
+          </div>
+        </div>
+        {(slots ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No upcoming slots.</p> : (
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {(slots ?? []).slice(0, 12).map((s) => (
+              <li key={s.id} className={`rounded-md border px-3 py-2 text-sm ${s.is_booked ? "border-line bg-surface text-muted-foreground" : "border-emerald/30 bg-card"}`}>
+                <p className="font-semibold">{fmtDate(s.starts_at, tz)}</p>
+                <p className="text-xs">{fmtTime(s.starts_at, tz)} · {s.is_booked ? "Booked" : "Available"}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div>
+        <SectionLabel>Upcoming appointments</SectionLabel>
         <div className="space-y-2">
           {upcoming.map((a) => (
-            <div key={a.id} className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-line transition-colors duration-200 hover:bg-paper sm:flex-row sm:items-center">
-              <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-paper text-center ring-1 ring-line">
+            <div key={a.id} className="flex flex-col gap-3 rounded-lg bg-card p-4 border border-line transition-colors duration-200 hover:bg-paper sm:flex-row sm:items-center">
+              <div className="grid size-12 shrink-0 place-items-center rounded-md bg-paper text-center border border-line">
                 <div>
-                  <p className="font-display text-sm font-black leading-none">{a.date.split(", ")[1]}</p>
+                  <p className="font-display text-sm font-semibold leading-none">{a.date.split(", ")[1]}</p>
                   <p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{a.date.split(",")[0]}</p>
                 </div>
               </div>
@@ -64,7 +85,7 @@ function AppointmentsPage() {
               </div>
               <div className="shrink-0 text-left sm:text-right">
                 <p className="font-mono text-sm font-medium">${a.value.toLocaleString()}</p>
-                <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">{a.source}</p>
+                <p className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{a.source}</p>
               </div>
             </div>
           ))}
@@ -75,7 +96,7 @@ function AppointmentsPage() {
         <SectionLabel>Completed</SectionLabel>
         <div className="space-y-2">
           {completed.map((a) => (
-            <div key={a.id} className="flex items-center gap-3 rounded-2xl bg-card p-4 opacity-70 ring-1 ring-line">
+            <div key={a.id} className="flex items-center gap-3 rounded-lg bg-card p-4 opacity-70 border border-line">
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm font-bold">{a.customer} — {a.service}</p>
                 <p className="font-mono text-[11px] text-muted-foreground">{a.date} · {a.address}</p>

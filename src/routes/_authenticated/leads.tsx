@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { StatusBadge, UrgencyBadge } from "@/components/ops";
+import { StatusBadge, UrgencyBadge, PageHeader } from "@/components/ops";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { LeadStatus } from "@/lib/demo-data";
 import { useBusiness } from "@/hooks/use-business";
@@ -36,33 +36,27 @@ function LeadsPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Pipeline</p>
-        <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Leads</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {leads.length} leads captured by the AI receptionist
-        </p>
-      </div>
+      <PageHeader eyebrow={<>Pipeline</>} title={<>Leads</>} description={<>{leads.length} leads captured by the AI receptionist</>} />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {filters.map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-3.5 py-1.5 font-display text-xs font-bold transition-colors duration-200 ${
-              filter === f ? "bg-ink text-paper" : "bg-card text-muted-foreground ring-1 ring-line hover:text-ink"
+            className={`min-h-9 rounded-md px-3 text-sm font-semibold transition-colors duration-200 ${
+              filter === f ? "bg-ink text-paper" : "bg-card text-muted-foreground border border-line hover:text-ink"
             }`}
           >
-            {f}
+            {f} <span className="opacity-60">{f === "All" ? leads.length : leads.filter((l) => l.status === f).length}</span>
           </button>
         ))}
       </div>
 
       {/* Desktop table */}
-      <div className="mt-4 hidden overflow-hidden rounded-2xl bg-card ring-1 ring-line md:block">
+      <div className="mt-4 hidden overflow-hidden rounded-lg bg-card border border-line md:block">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-line bg-paper/60 font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+            <tr className="border-b border-line bg-paper/60 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
               <th className="px-4 py-3 font-medium">Customer</th>
               <th className="px-4 py-3 font-medium">Phone</th>
               <th className="px-4 py-3 font-medium">Service</th>
@@ -77,7 +71,7 @@ function LeadsPage() {
               <tr key={lead.id} className="border-b border-line last:border-0 transition-colors duration-200 hover:bg-paper">
                 <td className="px-4 py-3">
                   <p className="font-display font-bold">{lead.name}</p>
-                  <p className="font-mono text-[10px] text-muted-foreground">{lead.id} · {lead.receivedAt}</p>
+                  <p className="font-mono text-[11px] text-muted-foreground">{lead.id} · {lead.receivedAt}</p>
                 </td>
                 <td className="px-4 py-3 font-mono text-xs">{lead.phone}</td>
                 <td className="px-4 py-3">{lead.service}</td>
@@ -94,7 +88,7 @@ function LeadsPage() {
       {/* Mobile cards */}
       <div className="mt-4 space-y-2 md:hidden">
         {rows.map((lead) => (
-          <div key={lead.id} className="rounded-2xl bg-card p-4 ring-1 ring-line">
+          <div key={lead.id} className="rounded-lg bg-card p-4 border border-line">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-display text-sm font-bold">{lead.name}</p>
@@ -110,7 +104,7 @@ function LeadsPage() {
             </div>
             <div className="mt-2 flex items-center justify-between">
               <StatusBadge status={lead.status} />
-              <span className="font-mono text-[10px] text-muted-foreground">{lead.receivedAt}</span>
+              <span className="font-mono text-[11px] text-muted-foreground">{lead.receivedAt}</span>
             </div>
           </div>
         ))}
