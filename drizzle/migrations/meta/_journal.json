@@ -36,6 +36,13 @@
       "when": 1790819075490,
       "tag": "0004_conditional_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790832989835,
+      "tag": "0005_ai_simulator",
+      "breakpoints": true
     }
   ]
 }

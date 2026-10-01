@@ -314,10 +314,12 @@ export type Database = {
           customer_name: string
           customer_phone: string | null
           id: string
+          is_simulation: boolean
           last_active_at: string
           lead_id: string | null
           outcome: string
           ref_code: string
+          sim_state: Json
           summary: string | null
         }
         Insert: {
@@ -327,10 +329,12 @@ export type Database = {
           customer_name: string
           customer_phone?: string | null
           id?: string
+          is_simulation?: boolean
           last_active_at?: string
           lead_id?: string | null
           outcome?: string
           ref_code: string
+          sim_state?: Json
           summary?: string | null
         }
         Update: {
@@ -340,10 +344,12 @@ export type Database = {
           customer_name?: string
           customer_phone?: string | null
           id?: string
+          is_simulation?: boolean
           last_active_at?: string
           lead_id?: string | null
           outcome?: string
           ref_code?: string
+          sim_state?: Json
           summary?: string | null
         }
         Relationships: [

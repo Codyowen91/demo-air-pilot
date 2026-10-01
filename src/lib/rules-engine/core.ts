@@ -132,7 +132,7 @@ export type RuleCheck = RuleMatch & { status: "met" | "condition_unconfirmed" | 
  */
 export function extractStatedTemps(message: string) {
   const out: { location: "indoor" | "outdoor"; value: number }[] = [];
-  for (const sentence of message.toLowerCase().split(/[.;!?\n]+/)) {
+  for (const sentence of message.toLowerCase().split(/(?:(?<!\d)\.|\.(?!\d)|[;!?\n])+/)) {
     const re = /(-?\d{1,3}(?:\.\d+)?)\s*(?:°\s*f\b|°(?!\s*c)|degrees?(?:\s*f(?:ahrenheit)?\b)?(?!\s*(?:c\b|celsius))|f\b)/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(sentence))) {
