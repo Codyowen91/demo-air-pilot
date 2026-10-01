@@ -6,7 +6,7 @@ export type ServiceRow = {
   id: string; name: string; price_label: string; base_price: number | null; price_max: number | null;
   requires_quote: boolean; duration_minutes: number | null; is_active: boolean; description: string | null;
 };
-export type RuleRow = { id: string; rule_type: string; description: string; priority: number; is_active: boolean; keywords: string[]; action: string };
+export type RuleRow = { id: string; rule_type: string; description: string; priority: number; is_active: boolean; keywords: string[]; action: string; condition_type?: string; condition_value?: number | null; context_keywords?: string[] };
 export type SlotRow = { id: string; business_id: string; starts_at: string; ends_at: string; is_booked: boolean };
 export type ApptRow = { starts_at: string; ends_at: string; status: string; slot_id: string | null };
 
@@ -103,7 +103,7 @@ export function getServiceCore(services: ServiceRow[], nameInput: unknown): Serv
 export type PriceResult =
   | { type: "fixed"; amount: number; label: string; serviceId: string; reason: string }
   | { type: "range"; min: number; max: number; label: string; serviceId: string; reason: string }
-  | { type: "quote_required"; label: string; serviceId: string; reason: string }
+  | { type: "quote_required"; label: string; serviceId: string; startingFrom: number | null; guaranteed: false; reason: string }
   | { type: "unavailable"; reason: string };
 
 /** Customer text is never an input to this function: stored data alone decides the price. */
@@ -111,51 +111,104 @@ export function getPriceCore(services: ServiceRow[], nameInput: unknown): PriceR
   const r = getServiceCore(services, nameInput);
   if (!r.found) return { type: "unavailable", reason: `No price given: ${r.reason}` };
   const s = r.service;
-  if (s.requiresQuote) return { type: "quote_required", label: s.priceLabel, serviceId: s.id, reason: "Service requires an on-site quote" };
+  // A stored base price on a quote-required service is only a starting point, never a fixed price.
+  if (s.requiresQuote) return { type: "quote_required", label: s.priceLabel, serviceId: s.id, startingFrom: s.basePrice, guaranteed: false, reason: s.basePrice != null ? `Service requires a custom quote; configured starting price $${s.basePrice} is not a guaranteed price` : "Service requires a custom quote" };
   if (s.basePrice != null && s.priceMax != null && s.priceMax > s.basePrice)
     return { type: "range", min: s.basePrice, max: s.priceMax, label: s.priceLabel, serviceId: s.id, reason: "Approved stored price range" };
   if (s.basePrice != null) return { type: "fixed", amount: s.basePrice, label: s.priceLabel, serviceId: s.id, reason: "Approved stored price" };
-  return { type: "quote_required", label: s.priceLabel, serviceId: s.id, reason: "No approved price stored; quote required" };
+  return { type: "quote_required", label: s.priceLabel, serviceId: s.id, startingFrom: null, guaranteed: false, reason: "No approved price stored; quote required" };
 }
 
 // ---------- Emergencies & escalation ----------
 const normText = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
 
+export type ConditionType = "none" | "indoor_temp_above" | "indoor_temp_below" | "outdoor_temp_above" | "outdoor_temp_below";
 export type RuleMatch = { ruleId: string; description: string; priority: number; action: string; matched: string[] };
+export type RuleCheck = RuleMatch & { status: "met" | "condition_unconfirmed" | "condition_not_met" | "context_missing"; detail: string; needsInfo: string | null };
 
-export function matchRules(rules: RuleRow[], ruleType: string, message: unknown): RuleMatch[] {
+/**
+ * Temperatures the customer explicitly stated in °F, tagged indoor/outdoor only when
+ * the same sentence names the location. Unlabeled or Celsius figures are ignored — never assumed.
+ */
+export function extractStatedTemps(message: string) {
+  const out: { location: "indoor" | "outdoor"; value: number }[] = [];
+  for (const sentence of message.toLowerCase().split(/[.;!?\n]+/)) {
+    const re = /(-?\d{1,3}(?:\.\d+)?)\s*(?:°\s*f\b|°(?!\s*c)|degrees?(?:\s*f(?:ahrenheit)?\b)?(?!\s*(?:c\b|celsius))|f\b)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(sentence))) {
+      const near = (words: RegExp) => { let best = Infinity; let w: RegExpExecArray | null; const r = new RegExp(words.source, "g"); while ((w = r.exec(sentence))) best = Math.min(best, Math.abs(w.index - m!.index)); return best; };
+      const din = near(/\b(inside|indoors?|in the (?:house|home|room|apartment)|in here|thermostat|upstairs|downstairs)\b/);
+      const dout = near(/\b(outside|outdoors?|out there|outdoor temp\w*)\b/);
+      if (din === Infinity && dout === Infinity) continue;
+      out.push({ location: din <= dout ? "indoor" : "outdoor", value: Number(m[1]) });
+    }
+  }
+  return out;
+}
+
+function checkCondition(type: string, threshold: number | null | undefined, message: string): Pick<RuleCheck, "status" | "detail" | "needsInfo"> {
+  if (!type || type === "none") return { status: "met", detail: "Trigger keyword is sufficient for this rule", needsInfo: null };
+  const [loc, , dir] = type.split("_") as ["indoor" | "outdoor", string, "above" | "below"];
+  const label = `${loc} temperature ${dir} ${threshold}°F`;
+  const temps = extractStatedTemps(message).filter((t) => t.location === loc);
+  if (threshold == null || !temps.length) return { status: "condition_unconfirmed", detail: `Condition (${label}) cannot be confirmed: no ${loc} temperature stated`, needsInfo: `${loc} temperature` };
+  const hit = temps.find((t) => (dir === "above" ? t.value > threshold : t.value < threshold));
+  return hit
+    ? { status: "met", detail: `Stated ${loc} temperature ${hit.value}°F meets condition (${label})`, needsInfo: null }
+    : { status: "condition_not_met", detail: `Stated ${loc} temperature ${temps[0]!.value}°F does not meet condition (${label})`, needsInfo: null };
+}
+
+/** All active rules whose trigger keywords appear, with their condition/context outcome. */
+export function checkRules(rules: RuleRow[], ruleType: string, message: unknown): RuleCheck[] {
   if (typeof message !== "string" || !message.trim()) return [];
   const text = normText(message);
+  const has = (kws: string[]) => kws.map((k) => normText(k)).filter((k) => k.trim() && text.includes(k)).map((k) => k.trim());
   return rules
     .filter((r) => r.is_active && r.rule_type === ruleType)
-    .map((r) => ({ r, matched: r.keywords.map((k) => normText(k)).filter((k) => k.trim() && text.includes(k)).map((k) => k.trim()) }))
+    .map((r) => ({ r, matched: has(r.keywords) }))
     .filter((x) => x.matched.length > 0)
     .sort((a, b) => a.r.priority - b.r.priority)
-    .map(({ r, matched }) => ({ ruleId: r.id, description: r.description, priority: r.priority, action: r.action, matched }));
+    .map(({ r, matched }) => {
+      const base = { ruleId: r.id, description: r.description, priority: r.priority, action: r.action, matched };
+      const ctx = r.context_keywords ?? [];
+      if (ctx.length && !has(ctx).length) return { ...base, status: "context_missing" as const, detail: "Trigger mentioned, but none of the rule's required context phrases (HVAC failure / safety concern) were stated", needsInfo: null };
+      return { ...base, ...checkCondition(r.condition_type ?? "none", r.condition_value == null ? null : Number(r.condition_value), message) };
+    });
+}
+
+/** Rules whose triggers matched AND whose required condition/context is satisfied. */
+export function matchRules(rules: RuleRow[], ruleType: string, message: unknown): RuleMatch[] {
+  return checkRules(rules, ruleType, message).filter((c) => c.status === "met").map(({ ruleId, description, priority, action, matched }) => ({ ruleId, description, priority, action, matched }));
 }
 
 export type EmergencyResult =
-  | { emergency: true; rule: RuleMatch; allMatches: RuleMatch[]; action: string; reason: string }
-  | { emergency: false; allMatches: []; reason: string };
+  | { emergency: true; rule: RuleMatch; allMatches: RuleMatch[]; unconfirmed: RuleCheck[]; action: string; reason: string }
+  | { emergency: false; allMatches: []; unconfirmed: RuleCheck[]; needsInfo: string[]; reason: string };
 
 export function evaluateEmergencyCore(rules: RuleRow[], message: unknown): EmergencyResult {
-  const m = matchRules(rules, "emergency", message);
-  const top = m[0];
-  if (!top) return { emergency: false, allMatches: [], reason: "No active emergency rule matched the message" };
-  return { emergency: true, rule: top, allMatches: m, action: top.action, reason: `Matched emergency rule: ${top.description}` };
+  const checks = checkRules(rules, "emergency", message);
+  const met = matchRules(rules, "emergency", message);
+  const unconfirmed = checks.filter((c) => c.status === "condition_unconfirmed");
+  const top = met[0];
+  if (top) return { emergency: true, rule: top, allMatches: met, unconfirmed, action: top.action, reason: `Matched emergency rule: ${top.description}` };
+  const needsInfo = [...new Set(unconfirmed.map((c) => c.needsInfo!).filter(Boolean))];
+  const reason = unconfirmed.length
+    ? `Emergency not confirmed: ${unconfirmed.map((c) => `${c.description} — ${c.detail}`).join("; ")}`
+    : checks.length ? `No emergency: ${checks.map((c) => `${c.description} — ${c.detail}`).join("; ")}` : "No active emergency rule matched the message";
+  return { emergency: false, allMatches: [], unconfirmed, needsInfo, reason };
 }
 
 export type EscalationResult =
   | { escalate: true; reason: string; ruleId: string; priority: "urgent" | "high"; source: "emergency" | "escalation" }
-  | { escalate: false; reason: string; ruleId: null; priority: "normal" };
+  | { escalate: false; reason: string; ruleId: null; priority: "normal"; needsInfo: string[] };
 
-/** Escalate only on an active configured rule; never on an invented reason. */
+/** Escalate only on an active configured rule whose conditions are met; never on an invented reason. */
 export function evaluateEscalationCore(rules: RuleRow[], message: unknown): EscalationResult {
   const e = evaluateEmergencyCore(rules, message);
   if (e.emergency) return { escalate: true, reason: e.reason, ruleId: e.rule.ruleId, priority: e.rule.priority <= 2 ? "urgent" : "high", source: "emergency" };
   const x = matchRules(rules, "escalation", message)[0];
   if (x) return { escalate: true, reason: `Matched escalation rule: ${x.description}`, ruleId: x.ruleId, priority: "high", source: "escalation" };
-  return { escalate: false, reason: "No configured emergency or escalation rule matched", ruleId: null, priority: "normal" };
+  return { escalate: false, reason: e.unconfirmed.length ? e.reason : "No configured emergency or escalation rule matched", ruleId: null, priority: "normal", needsInfo: e.needsInfo };
 }
 
 // ---------- Availability ----------
