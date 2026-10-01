@@ -1,67 +1,91 @@
+import type { ReactNode } from "react";
 import type { LeadStatus, Urgency } from "@/lib/demo-data";
 
-const urgencyStyles: Record<Urgency, string> = {
-  Urgent: "bg-tomato/12 text-tomato",
-  High: "bg-amber/12 text-amber",
-  Normal: "bg-cobalt/12 text-cobalt",
-  Low: "bg-muted text-muted-foreground",
+// Priority: shape + text label + colour, so status is never conveyed by colour alone.
+const urgencyStyles: Record<Urgency, { cls: string; icon: string }> = {
+  Urgent: { cls: "bg-tomato text-primary-foreground", icon: "▲" },
+  High: { cls: "bg-brand-soft text-brand-deep ring-1 ring-brand/25", icon: "▲" },
+  Normal: { cls: "bg-surface text-ink/75 ring-1 ring-line", icon: "●" },
+  Low: { cls: "bg-card text-muted-foreground ring-1 ring-line", icon: "○" },
 };
 
-const statusStyles: Record<LeadStatus | string, string> = {
-  New: "bg-cobalt/12 text-cobalt",
-  Review: "bg-amber/12 text-amber",
-  Qualified: "bg-emerald/12 text-emerald",
-  Booked: "bg-emerald/12 text-emerald",
-  Escalated: "bg-tomato/12 text-tomato",
-  Closed: "bg-muted text-muted-foreground",
-  Confirmed: "bg-emerald/12 text-emerald",
-  Pending: "bg-amber/12 text-amber",
-  Completed: "bg-muted text-muted-foreground",
-  Open: "bg-tomato/12 text-tomato",
-  "In progress": "bg-amber/12 text-amber",
-  Resolved: "bg-emerald/12 text-emerald",
-  "In Review": "bg-amber/12 text-amber",
-  "In Progress": "bg-amber/12 text-amber",
+type Tone = "blue" | "amber" | "green" | "red" | "gray";
+const toneCls: Record<Tone, string> = {
+  blue: "bg-cobalt/8 text-cobalt ring-cobalt/20",
+  amber: "bg-amber/10 text-amber ring-amber/25",
+  green: "bg-emerald/10 text-emerald ring-emerald/25",
+  red: "bg-tomato-soft text-tomato ring-tomato/25",
+  gray: "bg-surface text-muted-foreground ring-line",
+};
+const dotCls: Record<Tone, string> = { blue: "bg-cobalt", amber: "bg-amber", green: "bg-emerald", red: "bg-tomato", gray: "bg-muted-foreground" };
+
+const statusTone: Record<LeadStatus | string, Tone> = {
+  New: "blue", Review: "amber", Qualified: "green", Booked: "green", Escalated: "red", Closed: "gray",
+  Confirmed: "green", Pending: "amber", Completed: "gray", Cancelled: "gray",
+  Open: "red", "In progress": "amber", "In Review": "amber", "In Progress": "amber", Resolved: "green",
+  Available: "green",
 };
 
 export function UrgencyBadge({ urgency }: { urgency: Urgency }) {
+  const u = urgencyStyles[urgency];
   return (
-    <span
-      className={`inline-block shrink-0 rounded-full px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-wide ${urgencyStyles[urgency]}`}
-    >
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${u.cls}`}>
+      <span aria-hidden className="text-[8px] leading-none">{u.icon}</span>
       {urgency}
     </span>
   );
 }
 
 export function StatusBadge({ status }: { status: string }) {
+  const tone = statusTone[status] ?? "gray";
   return (
-    <span
-      className={`inline-block rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${statusStyles[status] ?? "bg-muted text-muted-foreground"}`}
-    >
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] font-semibold ring-1 ${toneCls[tone]}`}>
+      <span aria-hidden className={`size-1.5 rounded-full ${dotCls[tone]}`} />
       {status}
     </span>
   );
 }
 
-export function SectionLabel({ children }: { children: React.ReactNode }) {
+export function EmergencyBadge() {
   return (
-    <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-      {children}
-    </p>
+    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-tomato px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary-foreground">
+      <span aria-hidden>⚠</span> Emergency
+    </span>
   );
 }
 
-export function Card({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+export function SimBadge() {
   return (
-    <div className={`rounded-2xl bg-card p-4 ring-1 ring-line ${className}`}>
-      {children}
-    </div>
+    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground ring-1 ring-dashed ring-line">
+      Simulation
+    </span>
   );
 }
+
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{children}</p>;
+}
+
+export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-4 md:mb-8 md:flex md:items-end md:justify-between">
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand">{eyebrow}</p>}
+        <h1 className="font-display text-2xl font-semibold tracking-tight md:text-[28px]">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2 md:shrink-0">{actions}</div>}
+    </header>
+  );
+}
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-lg border border-line bg-card p-5 shadow-card ${className}`}>{children}</div>;
+}
+
+export const btnPrimary =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand-deep disabled:opacity-50";
+export const btnSecondary =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line bg-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-50";
+export const btnDark =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 disabled:opacity-50";
