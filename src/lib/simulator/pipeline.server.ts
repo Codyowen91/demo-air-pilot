@@ -225,9 +225,9 @@ export async function runTurn(db: Db, userId: string, businessId: string, conver
     d.booking.attempted = true;
     if (!pick) { d.booking.code = "not_offered"; d.booking.reason = "Requested time is not one of the available slots returned by the rules engine"; }
     else {
-      const r = await eng.bookSlot(db, userId, businessId, state.leadId!, pick.id);
+      const r = (await eng.bookSlot(db, userId, businessId, state.leadId!, pick.id)) as { ok: boolean; code: string; reason: string; appointmentId?: string; refCode?: string };
       d.booking.ok = r.ok; d.booking.code = r.code; d.booking.reason = r.reason;
-      if (r.ok && "appointmentId" in r && r.appointmentId) {
+      if (r.ok && r.appointmentId) {
         d.booking.refCode = r.refCode ?? null;
         state.booked = { appointmentId: r.appointmentId, refCode: r.refCode ?? "", label: pick.label };
         state.offered = [];
