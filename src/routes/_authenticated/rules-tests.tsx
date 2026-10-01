@@ -54,7 +54,7 @@ function RulesTestsPage() {
         <p className="mt-2 text-sm text-muted-foreground">Deterministic decisions from your saved settings. No AI is involved.</p>
       </div>
 
-      <div className="mt-5 grid gap-4">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
         <Card>
           <SectionLabel>Automated suite</SectionLabel>
           <button type="button" onClick={runAll} disabled={busy} className={btn}>{busy ? "Running…" : "Run all tests"}</button>
@@ -85,7 +85,7 @@ function RulesTestsPage() {
                 {suite.results.map((r) => (
                   <li key={r.category + r.name} className="flex gap-2 py-1.5">
                     <span className={`font-mono font-bold ${r.passed ? "text-emerald" : "text-tomato"}`}>{r.passed ? "PASS" : "FAIL"}</span>
-                    <span className="min-w-0 flex-1"><span className="text-muted-foreground">{r.category} · </span>{r.name}</span>
+                    <span className="min-w-0 flex-1 break-words"><span className="text-muted-foreground">{r.category} · </span>{r.name}</span>
                   </li>
                 ))}
               </ul>
@@ -96,11 +96,11 @@ function RulesTestsPage() {
         <Card>
           <SectionLabel>Try a decision</SectionLabel>
           <div className="grid gap-2">
-            <div className="flex gap-2"><input aria-label="ZIP code" value={zip} onChange={(e) => setZip(e.target.value)} className={inputCls} />
+            <div className="flex min-w-0 gap-2"><input aria-label="ZIP code" value={zip} onChange={(e) => setZip(e.target.value)} className={inputCls} />
               <button type="button" className={btn} onClick={() => ask(zipFn({ data: { businessId: b.id, zip } }))}>Check ZIP</button></div>
-            <div className="flex gap-2"><input aria-label="Service name" value={svc} onChange={(e) => setSvc(e.target.value)} className={inputCls} />
+            <div className="flex min-w-0 gap-2"><input aria-label="Service name" value={svc} onChange={(e) => setSvc(e.target.value)} className={inputCls} />
               <button type="button" className={btn} onClick={() => ask(priceFn({ data: { businessId: b.id, serviceName: svc } }))}>Get price</button></div>
-            <div className="flex gap-2"><input aria-label="Customer message" value={msg} onChange={(e) => setMsg(e.target.value)} className={inputCls} />
+            <div className="flex min-w-0 gap-2"><input aria-label="Customer message" value={msg} onChange={(e) => setMsg(e.target.value)} className={inputCls} />
               <button type="button" className={btn} onClick={() => ask(escFn({ data: { businessId: b.id, message: msg } }))}>Escalate?</button></div>
           </div>
           {out && <pre data-testid="decision-output" className="mt-3 overflow-x-auto rounded-xl bg-paper p-3 font-mono text-[11px] ring-1 ring-line">{out}</pre>}
