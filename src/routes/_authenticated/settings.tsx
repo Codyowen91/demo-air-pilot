@@ -26,7 +26,7 @@ const inputCls =
   "mt-1 w-full rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
 const smallBtn =
   "rounded-md bg-ink px-4 py-2 font-display text-xs font-bold text-paper transition-colors duration-200 hover:bg-ink/85 disabled:opacity-50";
-const ghostBtn = "rounded-full px-3 py-1.5 font-display text-[11px] font-bold border border-line transition-colors hover:bg-paper";
+const ghostBtn = "inline-flex min-h-10 items-center justify-center rounded-md border border-line bg-card px-3 text-sm font-semibold transition-colors hover:bg-paper";
 const saveBtn =
   "rounded-md bg-brand px-5 py-2 font-display text-xs font-bold text-primary-foreground transition-colors duration-200 hover:bg-brand-deep disabled:opacity-50";
 

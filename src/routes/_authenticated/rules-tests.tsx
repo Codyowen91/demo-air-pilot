@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/rules-tests")({
 });
 
 const inputCls = "w-full rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none focus:ring-2 focus:ring-brand";
-const btn = "rounded-md bg-ink px-4 py-2 font-display text-xs font-bold text-paper hover:bg-ink/85 disabled:opacity-50";
+const btn = "inline-flex min-h-10 items-center justify-center rounded-md bg-ink px-4 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-50";
 
 function RulesTestsPage() {
   const b = useBusiness();

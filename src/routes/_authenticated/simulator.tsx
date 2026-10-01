@@ -26,8 +26,8 @@ export const Route = createFileRoute("/_authenticated/simulator")({
 type Turn = Awaited<ReturnType<typeof sendSimMessage>>;
 type Msg = { from: "customer" | "ai"; text: string };
 const KEY = "sim-conversation-id";
-const btn = "rounded-md bg-ink px-4 py-2 font-display text-xs font-bold text-paper hover:bg-ink/85 disabled:opacity-50";
-const ghost = "rounded-full px-3 py-1.5 font-display text-xs font-bold border border-line hover:bg-paper disabled:opacity-50";
+const btn = "inline-flex min-h-10 items-center justify-center rounded-md bg-ink px-4 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-50";
+const ghost = "inline-flex min-h-10 items-center justify-center rounded-md border border-line bg-card px-3 text-sm font-semibold hover:bg-paper disabled:opacity-50";
 
 function Row({ k, v, tone }: { k: string; v: React.ReactNode; tone?: string }) {
   return (
