@@ -140,14 +140,17 @@ function SimulatorPage() {
             <div ref={endRef} />
           </div>
           {err && <p className="mx-4 mb-2 rounded-md bg-tomato/10 px-3 py-2 text-xs text-tomato">{err}</p>}
-          <form onSubmit={submit} className="flex items-end gap-2 border-t border-line p-3">
+          <form
+            onSubmit={submit}
+            className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-line bg-card p-3 md:static"
+          >
             <textarea
               ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={1000}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(); } }}
               placeholder="Type as the customer…" aria-label="Customer message"
-              className="min-w-0 flex-1 resize-none rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none focus:ring-2 focus:ring-brand"
+              className="min-h-12 min-w-0 w-full resize-none rounded-md border border-line bg-paper px-3 py-2 text-base outline-none focus:ring-2 focus:ring-brand md:text-sm"
             />
-            <button type="submit" disabled={busy || !text.trim()} className={btn}>Send</button>
+            <button type="submit" disabled={busy || !text.trim()} className={`${btn} min-h-12 shrink-0`}>Send</button>
           </form>
         </div>
 
