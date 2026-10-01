@@ -47,7 +47,7 @@ function LeadsPage() {
               filter === f ? "bg-ink text-paper" : "bg-card text-muted-foreground border border-line hover:text-ink"
             }`}
           >
-            {f}
+            {f} <span className="opacity-60">{f === "All" ? leads.length : leads.filter((l) => l.status === f).length}</span>
           </button>
         ))}
       </div>
