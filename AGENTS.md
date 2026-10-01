@@ -8,3 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Business decisions (service area, hours, services/prices, emergencies, escalation, availability, booking) go through the deterministic rules engine in `src/lib/rules-engine/` (pure `core.ts`, server-only `engine.server.ts`, RPC wrappers in `src/lib/rules-engine.functions.ts`) — AI may extract inputs but must never decide or override these. Why: stored business data is the only source of truth.
+- Booking is done atomically by the `book_slot` database function (row lock + unique active-slot index). Why: prevents double booking under concurrency.
+- Emergency/escalation rules match only on stored `business_rules.keywords`; price ranges use `services.price_max`. Why: deterministic, no inference from free text.
