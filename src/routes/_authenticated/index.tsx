@@ -115,7 +115,7 @@ function Dashboard() {
         <section className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <h2 className="font-display text-base font-semibold">Recent leads</h2>
-            <Link to="/leads" className="text-sm font-semibold text-brand hover:underline">View all</Link>
+            <Link to="/leads" className="-my-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">View all</Link>
           </div>
           <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_auto_auto_auto] gap-4 bg-paper px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground md:grid">
             <span>Customer</span><span>Issue</span><span>Priority</span><span>Status</span><span className="text-right">Value</span>

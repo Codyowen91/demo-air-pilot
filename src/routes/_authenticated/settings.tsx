@@ -419,7 +419,7 @@ function EmergencyRules() {
         <button type="button" onClick={add} className={smallBtn}>+ Add rule</button>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="flex flex-wrap gap-3"><Link to="/rules-tests" className="font-mono text-[11px] text-cobalt underline-offset-2 hover:underline">Run rules engine tests →</Link><Link to="/simulator" className="font-mono text-[11px] text-cobalt underline-offset-2 hover:underline">AI receptionist simulator →</Link></span>
+        <span className="flex flex-wrap gap-3"><Link to="/rules-tests" className="inline-flex min-h-11 items-center text-sm font-semibold text-cobalt underline-offset-2 hover:underline">Run rules engine tests →</Link><Link to="/simulator" className="inline-flex min-h-11 items-center text-sm font-semibold text-cobalt underline-offset-2 hover:underline">AI receptionist simulator →</Link></span>
         <Status s={status} />
       </div>
     </Card>
