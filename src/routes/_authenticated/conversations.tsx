@@ -47,21 +47,21 @@ function ConversationsPage() {
               key={c.id}
               onClick={() => setActiveId(c.id)}
               className={`w-full rounded-lg p-4 text-left ring-1 transition-colors duration-200 ${
-                c.id === activeId ? "bg-ink text-paper ring-ink" : "bg-card ring-line hover:bg-paper"
+                c.id === activeId ? "bg-brand-soft ring-brand/40" : "bg-card ring-line hover:bg-paper"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate font-display text-sm font-bold">{c.customer}</p>
-                <span className={`shrink-0 font-mono text-[11px] ${c.id === activeId ? "text-paper/50" : "text-muted-foreground"}`}>
+                <span className={`shrink-0 font-mono text-[11px] ${c.id === activeId ? "text-muted-foreground" : "text-muted-foreground"}`}>
                   {c.lastActive}
                 </span>
               </div>
-              <p className={`mt-1 truncate text-xs ${c.id === activeId ? "text-paper/70" : "text-muted-foreground"}`}>
+              <p className={`mt-1 truncate text-xs ${c.id === activeId ? "text-muted-foreground" : "text-muted-foreground"}`}>
                 {c.summary}
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <StatusBadge status={c.outcome} />
-                <span className={`font-mono text-[11px] uppercase tracking-wide ${c.id === activeId ? "text-paper/50" : "text-muted-foreground"}`}>
+                <span className={`font-mono text-[11px] uppercase tracking-wide ${c.id === activeId ? "text-muted-foreground" : "text-muted-foreground"}`}>
                   {c.channel}
                 </span>
               </div>
@@ -90,7 +90,7 @@ function ConversationsPage() {
                   }`}
                 >
                   <p>{m.text}</p>
-                  <p className={`mt-1 font-mono text-[11px] ${m.from === "ai" ? "text-paper/50" : "text-muted-foreground"}`}>
+                  <p className={`mt-1 font-mono text-[11px] ${m.from === "ai" ? "text-muted-foreground" : "text-muted-foreground"}`}>
                     {m.from === "ai" ? "AI receptionist" : active.customer} · {m.time}
                   </p>
                 </div>

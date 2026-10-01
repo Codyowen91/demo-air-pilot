@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel, StatusBadge, UrgencyBadge } from "@/components/ops";
+import { btnDark, btnPrimary, Card, EmergencyBadge, SectionLabel, SimBadge, StatusBadge, UrgencyBadge } from "@/components/ops";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusiness } from "@/hooks/use-business";
 import { asUrgency, escalationQuery, fmtDate, fmtTime } from "@/lib/business-data";
@@ -82,10 +82,10 @@ function ReviewPage() {
     <AppShell>
       <Link to="/escalations" className="inline-flex min-h-11 items-center font-display text-sm font-bold text-brand">← Back to escalations</Link>
       {e.is_emergency && (
-        <div className="mt-2 rounded-lg bg-tomato p-4 text-primary-foreground" role="alert">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-wider">Emergency</p>
+        <div className="mt-2 rounded-lg border border-tomato/40 border-l-4 border-l-tomato bg-tomato-soft p-4 text-ink" role="alert">
+          <p className="text-xs font-bold uppercase tracking-wider text-tomato">⚠ Emergency</p>
           <p className="mt-1 font-display text-lg font-semibold leading-tight">{e.reason}</p>
-          <p className="mt-1 text-xs opacity-90">Raised by the rules engine. Resolving the staff task does not change this decision.</p>
+          <p className="mt-1 text-xs text-ink/75">Raised by the rules engine. Resolving the staff task does not change this decision.</p>
         </div>
       )}
       <div className="mt-3">
@@ -94,7 +94,7 @@ function ReviewPage() {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <UrgencyBadge urgency={asUrgency(e.urgency)} />
           <StatusBadge status={e.status} />
-          <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{e.is_simulation ? "From AI simulator" : "Demo record"}</span>
+          {e.is_emergency && <EmergencyBadge />}{e.is_simulation ? <SimBadge /> : <span className="text-xs text-muted-foreground">Demo record</span>}
         </div>
       </div>
 
