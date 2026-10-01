@@ -36,7 +36,7 @@ function LeadsPage() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow=<>Pipeline</> title=<>Leads</> description=<>{leads.length} leads captured by the AI receptionist</> />
+      <PageHeader eyebrow={<>Pipeline</>} title={<>Leads</>} description={<>{leads.length} leads captured by the AI receptionist</>} />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {filters.map((f) => (

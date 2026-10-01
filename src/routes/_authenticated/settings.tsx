@@ -60,7 +60,7 @@ function useStatus() {
 function SettingsPage() {
   return (
     <AppShell>
-      <PageHeader eyebrow=<>Configuration</> title=<>Settings</> description=<>What the AI receptionist knows about your business</> />
+      <PageHeader eyebrow={<>Configuration</>} title={<>Settings</>} description={<>What the AI receptionist knows about your business</>} />
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <BusinessInfo />
         <ServiceArea />

@@ -40,7 +40,7 @@ function AppointmentsPage() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow=<>Schedule</> title=<>Appointments</> description=<>{upcoming.length} upcoming · {completed.length} completed</> />
+      <PageHeader eyebrow={<>Schedule</>} title={<>Appointments</>} description={<>{upcoming.length} upcoming · {completed.length} completed</>} />
 
       <section className="mb-6 rounded-lg border border-line bg-card p-5 shadow-card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

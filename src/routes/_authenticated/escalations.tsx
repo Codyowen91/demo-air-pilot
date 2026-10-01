@@ -37,7 +37,7 @@ function EscalationsPage() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow=<>Needs a human</> title=<>Escalations</> description=<>{counts.escalation + counts.staff_follow_up} need attention</> />
+      <PageHeader eyebrow={<>Needs a human</>} title={<>Escalations</>} description={<>{counts.escalation + counts.staff_follow_up} need attention</>} />
 
       <div className="mt-5 grid grid-cols-2 gap-2" role="tablist">
         {([["escalation", "Escalations"], ["staff_follow_up", "Staff follow-ups"]] as const).map(([k, label]) => (

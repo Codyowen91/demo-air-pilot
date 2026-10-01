@@ -1,3 +1,4 @@
+import { Bot } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -108,14 +109,20 @@ function SimulatorPage() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow=<>Internal prototype</> title=<>AI Receptionist Simulator</> description=<>Act as a customer. Replies come from an automated AI receptionist that may only repeat what the rules engine decided. Text only — nothing is sent to real customers.</> />
+      <PageHeader eyebrow={<>Internal prototype</>} title={<>AI Receptionist Simulator</>} description={<>Act as a customer. Replies come from an automated AI receptionist that may only repeat what the rules engine decided. Text only — nothing is sent to real customers.</>} />
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-h-[420px] flex-col overflow-hidden rounded-lg bg-card border border-line">
-          <div className="flex items-center justify-between gap-2 border-b border-line bg-paper/60 px-4 py-3">
-            <div className="min-w-0">
-              <p className="font-display text-sm font-bold">Automated AI receptionist · simulation</p>
-              <p className="font-mono text-[11px] text-muted-foreground">Not a human · decisions by rules engine</p>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-h-[460px] flex-col overflow-hidden rounded-lg border border-line bg-card shadow-card">
+          <div className="border-b border-dashed border-line bg-surface px-4 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Simulation · not a real customer conversation
+          </div>
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand"><Bot className="size-5" /></span>
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-semibold">Automated AI receptionist</p>
+                <p className="truncate text-xs text-muted-foreground">Not a human · decisions by the rules engine</p>
+              </div>
             </div>
             <button type="button" onClick={reset} disabled={busy} className={ghost}>New conversation</button>
           </div>
@@ -123,7 +130,7 @@ function SimulatorPage() {
             {msgs.length === 0 && <p className="text-sm text-muted-foreground">Try: “My AC stopped working” or “How much is a full system replacement?”</p>}
             {msgs.map((m, i) => (
               <div key={i} className={`flex ${m.from === "customer" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3.5 py-2.5 text-sm leading-relaxed ${m.from === "customer" ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm bg-paper border border-line"}`}>
+                <div className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3.5 py-2.5 text-sm leading-relaxed ${m.from === "customer" ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm border border-line bg-paper"}`}>
                   <p>{m.text}</p>
                   <p className={`mt-1 font-mono text-[11px] ${m.from === "customer" ? "text-paper/50" : "text-muted-foreground"}`}>{m.from === "ai" ? "AI receptionist (automated)" : "You (simulated customer)"}</p>
                 </div>

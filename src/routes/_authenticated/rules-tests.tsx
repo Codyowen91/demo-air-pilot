@@ -50,7 +50,7 @@ function RulesTestsPage() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow=<>Developer</> title=<>Rules engine tests</> description=<>Deterministic decisions from your saved settings. No AI is involved.</> />
+      <PageHeader eyebrow={<>Developer</>} title={<>Rules engine tests</>} description={<>Deterministic decisions from your saved settings. No AI is involved.</>} />
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
         <Card>

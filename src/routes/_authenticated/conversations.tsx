@@ -37,7 +37,7 @@ function ConversationsPage() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow=<>Inbox</> title=<>Conversations</> description=<>Customer threads handled by the AI receptionist</> />
+      <PageHeader eyebrow={<>Inbox</>} title={<>Conversations</>} description={<>Customer threads handled by the AI receptionist</>} />
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
         {/* Thread list */}
