@@ -1,0 +1,122 @@
+// Server-only: loads authoritative business data through the caller's RLS-scoped
+// client, runs the deterministic core, and writes an audit record per decision.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/integrations/supabase/types";
+import * as core from "./core";
+
+export type Db = SupabaseClient<Database>;
+
+async function loadBusiness(db: Db, businessId: string) {
+  const { data, error } = await db.from("businesses").select("id, timezone, business_hours, service_area_zips").eq("id", businessId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Business not found or access denied");
+  return data;
+}
+
+export async function audit(db: Db, userId: string, businessId: string, decision: string, input: Record<string, unknown>, result: Record<string, unknown>, entity?: { type: string; id: string | null }) {
+  const { error } = await db.from("audit_log").insert({
+    business_id: businessId, actor_user_id: userId, action: `rules_${decision}`,
+    entity_type: entity?.type ?? "rules_engine", entity_id: entity?.id ?? null,
+    details: { decision, input, result } as unknown as Json,
+  });
+  if (error) console.error("[rules-engine] audit failed", error.message);
+}
+
+// Never store customer free text in the audit log; keep only its length.
+const msgSummary = (m: string) => ({ message_length: m.length });
+
+export async function checkServiceArea(db: Db, userId: string, businessId: string, zip: string) {
+  const b = await loadBusiness(db, businessId);
+  const r = core.checkServiceAreaCore(b.service_area_zips, zip);
+  await audit(db, userId, businessId, "service_area", { zip: r.zip }, r);
+  return r;
+}
+
+export async function checkBusinessHours(db: Db, userId: string, businessId: string, dateTime: string) {
+  const b = await loadBusiness(db, businessId);
+  const r = core.checkBusinessHoursCore(b.business_hours, b.timezone, dateTime);
+  await audit(db, userId, businessId, "business_hours", { dateTime }, r);
+  return r;
+}
+
+async function loadServices(db: Db, businessId: string) {
+  const { data, error } = await db.from("services").select("id, name, price_label, base_price, price_max, requires_quote, duration_minutes, is_active, description").eq("business_id", businessId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((s) => ({ ...s, base_price: s.base_price == null ? null : Number(s.base_price), price_max: s.price_max == null ? null : Number(s.price_max) }));
+}
+
+export async function getService(db: Db, userId: string, businessId: string, serviceName: string) {
+  await loadBusiness(db, businessId);
+  const r = core.getServiceCore(await loadServices(db, businessId), serviceName);
+  await audit(db, userId, businessId, "service_lookup", { serviceName }, r, { type: "service", id: r.found ? r.service.id : null });
+  return r;
+}
+
+export async function getPrice(db: Db, userId: string, businessId: string, serviceName: string) {
+  await loadBusiness(db, businessId);
+  const r = core.getPriceCore(await loadServices(db, businessId), serviceName);
+  await audit(db, userId, businessId, "price", { serviceName }, r, { type: "service", id: "serviceId" in r ? r.serviceId : null });
+  return r;
+}
+
+async function loadRules(db: Db, businessId: string) {
+  const { data, error } = await db.from("business_rules").select("id, rule_type, description, priority, is_active, keywords, action").eq("business_id", businessId);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function evaluateEmergency(db: Db, userId: string, businessId: string, message: string) {
+  await loadBusiness(db, businessId);
+  const r = core.evaluateEmergencyCore(await loadRules(db, businessId), message);
+  await audit(db, userId, businessId, "emergency", msgSummary(message),
+    { emergency: r.emergency, reason: r.reason, rule_id: r.emergency ? r.rule.ruleId : null, matched: r.emergency ? r.rule.matched : [] },
+    { type: "business_rule", id: r.emergency ? r.rule.ruleId : null });
+  return r;
+}
+
+export async function evaluateEscalation(db: Db, userId: string, businessId: string, message: string) {
+  await loadBusiness(db, businessId);
+  const r = core.evaluateEscalationCore(await loadRules(db, businessId), message);
+  await audit(db, userId, businessId, "escalation", msgSummary(message), r, { type: "business_rule", id: r.ruleId });
+  return r;
+}
+
+async function loadAppts(db: Db, businessId: string) {
+  const { data, error } = await db.from("appointments").select("starts_at, ends_at, status, slot_id").eq("business_id", businessId);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function getAvailableSlots(db: Db, userId: string, businessId: string, date: string, now?: Date) {
+  const b = await loadBusiness(db, businessId);
+  const { data: slots, error } = await db.from("availability_slots").select("id, business_id, starts_at, ends_at, is_booked").eq("business_id", businessId);
+  if (error) throw new Error(error.message);
+  const r = core.getAvailableSlotsCore({ slots: slots ?? [], appts: await loadAppts(db, businessId), hours: b.business_hours, tz: b.timezone, businessId, date, now });
+  await audit(db, userId, businessId, "availability", { date }, { ok: r.ok, count: r.slots.length, slot_ids: r.slots.map((s) => s.id), reason: r.reason });
+  return r;
+}
+
+export async function bookSlot(db: Db, userId: string, businessId: string, leadId: string, slotId: string) {
+  const b = await loadBusiness(db, businessId);
+  const [{ data: slot }, { data: lead }] = await Promise.all([
+    db.from("availability_slots").select("id, business_id, starts_at, ends_at, is_booked").eq("id", slotId).maybeSingle(),
+    db.from("leads").select("id, service_requested").eq("id", leadId).eq("business_id", businessId).maybeSingle(),
+  ]);
+  // A slot invisible under RLS may still exist in another business; the DB function distinguishes that.
+  if (slot) {
+    const pre = core.validateBookingCore({ slot, businessId, leadExists: !!lead, hours: b.business_hours, tz: b.timezone, appts: await loadAppts(db, businessId) });
+    if (!pre.ok) {
+      await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, pre, { type: "availability_slot", id: slotId });
+      return pre;
+    }
+  }
+  const { data, error } = await db.rpc("book_slot", { _business_id: businessId, _lead_id: leadId, _slot_id: slotId, _service_label: lead?.service_requested ?? "" });
+  if (error) {
+    const r = { ok: false, code: error.code === "23505" ? "slot_unavailable" : "error", reason: error.code === "23505" ? "Slot is already booked" : "Booking failed" };
+    await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, r);
+    return r;
+  }
+  const r = data as { ok: boolean; code: string; reason: string; appointmentId?: string; refCode?: string };
+  if (!r.ok) await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, r);
+  return r;
+}
