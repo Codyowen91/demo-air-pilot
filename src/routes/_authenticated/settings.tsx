@@ -6,6 +6,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusiness } from "@/hooks/use-business";
 import { rulesQuery, servicesQuery } from "@/lib/business-data";
+import type { Json } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -21,132 +22,373 @@ export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
 });
 
-function Field({ label, value, name }: { label: string; value: string; name: string }) {
-  return (
-    <label className="block">
-      <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{label}</span>
-      <input
-        name={name}
-        defaultValue={value}
-        className="mt-1 w-full rounded-xl bg-paper px-3 py-2 text-sm ring-1 ring-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand"
-      />
-    </label>
-  );
+const inputCls =
+  "mt-1 w-full rounded-xl bg-paper px-3 py-2 text-sm ring-1 ring-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
+const smallBtn =
+  "rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-paper transition-colors duration-200 hover:bg-ink/85 disabled:opacity-50";
+const ghostBtn = "rounded-full px-3 py-1.5 font-display text-[11px] font-bold ring-1 ring-line transition-colors hover:bg-paper";
+const saveBtn =
+  "rounded-full bg-brand px-5 py-2 font-display text-xs font-bold text-white transition-colors duration-200 hover:bg-brand-deep disabled:opacity-50";
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+type Hour = { day: string; closed: boolean; open: string; close: string };
+
+function normalizeHours(raw: unknown): Hour[] {
+  const arr = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
+  return DAYS.map((day) => {
+    const h = arr.find((x) => x.day === day);
+    if (h && typeof h.open === "string") return { day, closed: !!h.closed, open: h.open, close: String(h.close ?? "17:00") };
+    return { day, closed: true, open: "09:00", close: "17:00" };
+  });
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{children}</span>;
+}
+
+function Status({ s }: { s: string | null }) {
+  if (!s) return null;
+  const ok = s === "Saved";
+  return <span className={`font-mono text-xs ${ok ? "text-emerald" : "text-muted-foreground"}`}>{ok ? "✓ Saved" : s}</span>;
+}
+
+function useStatus() {
+  const [s, set] = useState<string | null>(null);
+  return [s, set] as const;
 }
 
 function SettingsPage() {
-  const business = useBusiness();
-  const qc = useQueryClient();
-  const { data: services } = useSuspenseQuery(servicesQuery(business.id));
-  const { data: rules } = useSuspenseQuery(rulesQuery(business.id));
-  const hours = (Array.isArray(business.business_hours) ? business.business_hours : []) as Array<{ day: string; time: string }>;
-  const [status, setStatus] = useState<string | null>(null);
-  const businessSettings = {
-    name: business.name, phone: business.phone ?? "", email: business.email ?? "", address: business.address ?? "",
-    serviceArea: business.service_area_zips, services: services.map((s) => ({ name: s.name, price: s.price_label })),
-    hours, emergencies: rules.filter((r) => r.rule_type === "emergency").map((r) => r.description),
-  };
-  async function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const patch = {
-      name: String(f.get("name") ?? "").trim() || business.name,
-      phone: String(f.get("phone") ?? ""), email: String(f.get("email") ?? ""), address: String(f.get("address") ?? ""),
-      updated_at: new Date().toISOString(),
-    };
-    setStatus("Saving…");
-    const { data, error } = await supabase.from("businesses").update(patch).eq("id", business.id).select("id");
-    if (error || !data?.length) return setStatus(error?.message ?? "Only the owner can change business details.");
-    const { data: u } = await supabase.auth.getUser();
-    await supabase.from("audit_log").insert({ business_id: business.id, actor_user_id: u.user?.id ?? null, action: "business_updated", entity_type: "business", entity_id: business.id, details: patch });
-    await qc.invalidateQueries({ queryKey: ["business"] });
-    setStatus("Saved");
-  }
   return (
     <AppShell>
-      <form onSubmit={save}>
       <div className="animate-rise">
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-brand">Configuration</p>
         <h1 className="mt-1 font-display text-[30px] font-black leading-[0.95] tracking-tight md:text-4xl">Settings</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          What the AI receptionist knows about your business
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">What the AI receptionist knows about your business</p>
       </div>
-
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <Card>
-          <SectionLabel>Business information</SectionLabel>
-          <div className="space-y-3">
-            <Field name="name" label="Business name" value={businessSettings.name} />
-            <Field name="phone" label="Phone" value={businessSettings.phone} />
-            <Field name="email" label="Email" value={businessSettings.email} />
-            <Field name="address" label="Address" value={businessSettings.address} />
-          </div>
-        </Card>
+        <BusinessInfo />
+        <ServiceArea />
+        <div className="lg:col-span-2"><Services /></div>
+        <Hours />
+        <EmergencyRules />
+      </div>
+    </AppShell>
+  );
+}
 
-        <Card>
-          <SectionLabel>Service area (ZIP codes)</SectionLabel>
-          <div className="flex flex-wrap gap-2">
-            {businessSettings.serviceArea.map((zip) => (
-              <span key={zip} className="rounded-full bg-paper px-3 py-1.5 font-mono text-xs ring-1 ring-line">
-                {zip}
-              </span>
-            ))}
-          </div>
-          <button type="button" className="mt-4 rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-paper transition-colors duration-200 hover:bg-ink/85">
-            + Add ZIP
-          </button>
-        </Card>
+function useRefreshBusiness() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: ["business"] });
+}
 
-        <Card>
-          <SectionLabel>Services & approved pricing</SectionLabel>
-          <div className="divide-y divide-line">
-            {businessSettings.services.map((s) => (
-              <div key={s.name} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                <p className="text-sm font-medium">{s.name}</p>
-                <p className="shrink-0 font-mono text-[11px] text-muted-foreground">{s.price}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
+async function updateBusiness(id: string, patch: Record<string, unknown>) {
+  const { data, error } = await supabase
+    .from("businesses")
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id");
+  if (error) return error.message;
+  if (!data?.length) return "Only the owner can change these settings.";
+  return null;
+}
 
-        <div className="space-y-4">
-          <Card>
-            <SectionLabel>Business hours</SectionLabel>
-            <div className="divide-y divide-line">
-              {businessSettings.hours.map((h) => (
-                <div key={h.day} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <p className="text-sm font-medium">{h.day}</p>
-                  <p className="shrink-0 font-mono text-[11px] text-muted-foreground">{h.time}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
+function BusinessInfo() {
+  const b = useBusiness();
+  const refresh = useRefreshBusiness();
+  const [status, setStatus] = useStatus();
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const g = (k: string) => String(f.get(k) ?? "").trim();
+    const name = g("name");
+    if (!name) return setStatus("Business name is required.");
+    const zip = g("zip");
+    if (zip && !/^\d{5}$/.test(zip)) return setStatus("ZIP must be 5 digits.");
+    setStatus("Saving…");
+    const err = await updateBusiness(b.id, {
+      name, phone: g("phone"), email: g("email"), address: g("address"), zip: zip || null, description: g("description") || null,
+    });
+    if (err) return setStatus(err);
+    await refresh();
+    setStatus("Saved");
+  }
+  const fields: Array<[string, string, string | null]> = [
+    ["name", "Business name", b.name], ["phone", "Phone", b.phone], ["email", "Email", b.email],
+    ["address", "Address", b.address], ["zip", "Business ZIP", b.zip],
+  ];
+  return (
+    <Card>
+      <form onSubmit={save} onChange={() => setStatus(null)}>
+        <SectionLabel>Business information</SectionLabel>
+        <div className="space-y-3">
+          {fields.map(([n, l, v]) => (
+            <label key={n} className="block"><Label>{l}</Label><input name={n} defaultValue={v ?? ""} className={inputCls} /></label>
+          ))}
+          <label className="block"><Label>Description</Label>
+            <textarea name="description" rows={3} defaultValue={b.description ?? ""} className={inputCls} />
+          </label>
+        </div>
+        <div className="mt-4 flex items-center justify-end gap-3">
+          <Status s={status} />
+          <button type="submit" className={saveBtn}>Save business info</button>
+        </div>
+      </form>
+    </Card>
+  );
+}
 
-          <Card>
-            <SectionLabel>Emergency situations</SectionLabel>
-            <p className="mb-3 text-xs text-muted-foreground">
-              The AI escalates immediately when a caller mentions any of these:
-            </p>
-            <ul className="space-y-2">
-              {businessSettings.emergencies.map((e) => (
-                <li key={e} className="flex items-start gap-2.5 text-sm">
-                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-tomato" />
-                  {e}
-                </li>
-              ))}
-            </ul>
-          </Card>
+function ServiceArea() {
+  const b = useBusiness();
+  const refresh = useRefreshBusiness();
+  const [zips, setZips] = useState<string[]>(b.service_area_zips);
+  const [input, setInput] = useState("");
+  const [status, setStatus] = useStatus();
+  const dirty = zips.join() !== b.service_area_zips.join();
+  function add() {
+    const z = input.trim();
+    if (!/^\d{5}$/.test(z)) return setStatus("Enter a 5-digit ZIP.");
+    if (zips.includes(z)) return setStatus(`${z} is already in the list.`);
+    setZips([...zips, z].sort());
+    setInput("");
+    setStatus("Unsaved changes");
+  }
+  async function save() {
+    setStatus("Saving…");
+    const err = await updateBusiness(b.id, { service_area_zips: zips });
+    if (err) return setStatus(err);
+    await refresh();
+    setStatus("Saved");
+  }
+  return (
+    <Card>
+      <SectionLabel>Service area (ZIP codes)</SectionLabel>
+      <div className="flex flex-wrap gap-2">
+        {zips.map((zip) => (
+          <span key={zip} className="inline-flex items-center gap-1.5 rounded-full bg-paper py-1.5 pl-3 pr-1.5 font-mono text-xs ring-1 ring-line">
+            {zip}
+            <button type="button" aria-label={`Remove ${zip}`} onClick={() => { setZips(zips.filter((x) => x !== zip)); setStatus("Unsaved changes"); }}
+              className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-tomato/15 hover:text-tomato">×</button>
+          </span>
+        ))}
+        {zips.length === 0 && <p className="text-sm text-muted-foreground">No ZIP codes yet.</p>}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+          inputMode="numeric" maxLength={5} placeholder="ZIP" aria-label="New ZIP code" className={`${inputCls} mt-0 w-28 font-mono`} />
+        <button type="button" onClick={add} className={smallBtn}>+ Add ZIP</button>
+      </div>
+      <div className="mt-4 flex items-center justify-end gap-3">
+        <Status s={status} />
+        <button type="button" disabled={!dirty} onClick={save} className={saveBtn}>Save service area</button>
+      </div>
+    </Card>
+  );
+}
+
+type ServiceRow = { id: string; name: string; description: string | null; price_label: string; requires_quote: boolean; duration_minutes: number | null; is_active: boolean; sort_order: number };
+
+function Services() {
+  const b = useBusiness();
+  const qc = useQueryClient();
+  const { data: services } = useSuspenseQuery(servicesQuery(b.id));
+  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [status, setStatus] = useStatus();
+  const refresh = () => qc.invalidateQueries({ queryKey: ["services", b.id] });
+
+  async function toggle(s: ServiceRow) {
+    setStatus("Saving…");
+    const { data, error } = await supabase.from("services").update({ is_active: !s.is_active }).eq("id", s.id).select("id");
+    if (error || !data?.length) return setStatus(error?.message ?? "Only the owner can change services.");
+    await refresh();
+    setStatus("Saved");
+  }
+  async function submit(e: React.FormEvent<HTMLFormElement>, s: ServiceRow | null) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get("name") ?? "").trim();
+    const price = String(f.get("price") ?? "").trim();
+    const dur = String(f.get("duration") ?? "").trim();
+    if (!name) return setStatus("Service name is required.");
+    if (!price) return setStatus("Price or price range is required.");
+    if (dur && (!/^\d+$/.test(dur) || Number(dur) <= 0)) return setStatus("Duration must be a whole number of minutes.");
+    const row = {
+      name, price_label: price, description: String(f.get("description") ?? "").trim() || null,
+      requires_quote: f.get("quote") === "on", duration_minutes: dur ? Number(dur) : null,
+    };
+    setStatus("Saving…");
+    const res = s
+      ? await supabase.from("services").update(row).eq("id", s.id).select("id")
+      : await supabase.from("services").insert({ ...row, business_id: b.id, sort_order: (services.at(-1)?.sort_order ?? 0) + 1 }).select("id");
+    if (res.error || !res.data?.length) return setStatus(res.error?.message ?? "Only the owner can change services.");
+    await refresh();
+    setEditing(null);
+    setStatus("Saved");
+  }
+
+  return (
+    <Card>
+      <div className="flex items-start justify-between gap-3">
+        <SectionLabel>Services & approved pricing</SectionLabel>
+        <div className="flex items-center gap-3"><Status s={status} />
+          {editing !== "new" && <button type="button" onClick={() => setEditing("new")} className={smallBtn}>+ Add service</button>}
         </div>
       </div>
-
-      <div className="mt-6 flex items-center justify-end gap-3">
-        {status && <span className="font-mono text-xs text-muted-foreground">{status}</span>}
-        <button type="submit" className="rounded-full bg-brand px-6 py-2.5 font-display text-sm font-bold text-white transition-colors duration-200 hover:bg-brand-deep">
-          Save changes
-        </button>
+      {editing === "new" && <ServiceForm s={null} onSubmit={submit} onCancel={() => setEditing(null)} />}
+      <div className="divide-y divide-line">
+        {(services as ServiceRow[]).map((s) =>
+          editing === s.id ? (
+            <ServiceForm key={s.id} s={s} onSubmit={submit} onCancel={() => setEditing(null)} />
+          ) : (
+            <div key={s.id} className={`flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between ${s.is_active ? "" : "opacity-55"}`}>
+              <div className="min-w-0">
+                <p className="text-sm font-medium">
+                  {s.name}
+                  {!s.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}
+                </p>
+                {s.description && <p className="text-xs text-muted-foreground">{s.description}</p>}
+                <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                  {s.price_label}
+                  {s.requires_quote && " · quote required"}
+                  {s.duration_minutes ? ` · ~${s.duration_minutes} min` : ""}
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <button type="button" onClick={() => setEditing(s.id)} className={ghostBtn}>Edit</button>
+                <button type="button" onClick={() => toggle(s)} className={ghostBtn}>{s.is_active ? "Disable" : "Re-enable"}</button>
+              </div>
+            </div>
+          ),
+        )}
       </div>
-      </form>
-    </AppShell>
+    </Card>
+  );
+}
+
+function ServiceForm({ s, onSubmit, onCancel }: { s: ServiceRow | null; onSubmit: (e: React.FormEvent<HTMLFormElement>, s: ServiceRow | null) => void; onCancel: () => void }) {
+  return (
+    <form onSubmit={(e) => onSubmit(e, s)} className="my-3 grid gap-3 rounded-xl bg-paper p-3 ring-1 ring-line sm:grid-cols-2">
+      <label className="block"><Label>Service name</Label><input name="name" defaultValue={s?.name ?? ""} className={`${inputCls} bg-card`} /></label>
+      <label className="block"><Label>Price or range</Label><input name="price" defaultValue={s?.price_label ?? ""} placeholder="$89 or $150–$300" className={`${inputCls} bg-card`} /></label>
+      <label className="block sm:col-span-2"><Label>Description</Label><input name="description" defaultValue={s?.description ?? ""} className={`${inputCls} bg-card`} /></label>
+      <label className="block"><Label>Est. duration (minutes)</Label><input name="duration" inputMode="numeric" defaultValue={s?.duration_minutes ?? ""} className={`${inputCls} bg-card`} /></label>
+      <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="quote" defaultChecked={s?.requires_quote ?? false} className="size-4 accent-brand" />Requires a quote</label>
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <button type="button" onClick={onCancel} className={ghostBtn}>Cancel</button>
+        <button type="submit" className={saveBtn}>{s ? "Save service" : "Add service"}</button>
+      </div>
+    </form>
+  );
+}
+
+function Hours() {
+  const b = useBusiness();
+  const refresh = useRefreshBusiness();
+  const [hours, setHours] = useState<Hour[]>(() => normalizeHours(b.business_hours));
+  const [status, setStatus] = useStatus();
+  const set = (i: number, p: Partial<Hour>) => { setHours(hours.map((h, j) => (j === i ? { ...h, ...p } : h))); setStatus("Unsaved changes"); };
+  async function save() {
+    const bad = hours.find((h) => !h.closed && h.open >= h.close);
+    if (bad) return setStatus(`${bad.day}: closing time must be after opening time.`);
+    setStatus("Saving…");
+    const err = await updateBusiness(b.id, { business_hours: hours as unknown as Json });
+    if (err) return setStatus(err);
+    await refresh();
+    setStatus("Saved");
+  }
+  return (
+    <Card>
+      <SectionLabel>Business hours</SectionLabel>
+      <div className="divide-y divide-line">
+        {hours.map((h, i) => (
+          <div key={h.day} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+            <label className="flex w-36 items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={!h.closed} onChange={(e) => set(i, { closed: !e.target.checked })} className="size-4 accent-brand" aria-label={`${h.day} open`} />
+              {h.day}
+            </label>
+            {h.closed ? (
+              <span className="font-mono text-[11px] text-muted-foreground">Closed</span>
+            ) : (
+              <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                <input type="time" value={h.open} onChange={(e) => set(i, { open: e.target.value })} aria-label={`${h.day} opening time`} className="rounded-lg bg-paper px-2 py-1 ring-1 ring-line" />
+                –
+                <input type="time" value={h.close} onChange={(e) => set(i, { close: e.target.value })} aria-label={`${h.day} closing time`} className="rounded-lg bg-paper px-2 py-1 ring-1 ring-line" />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center justify-end gap-3">
+        <Status s={status} />
+        <button type="button" onClick={save} className={saveBtn}>Save hours</button>
+      </div>
+    </Card>
+  );
+}
+
+function EmergencyRules() {
+  const b = useBusiness();
+  const qc = useQueryClient();
+  const { data: all } = useSuspenseQuery(rulesQuery(b.id));
+  const rules = all.filter((r) => r.rule_type === "emergency");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [newText, setNewText] = useState("");
+  const [status, setStatus] = useStatus();
+  const refresh = () => qc.invalidateQueries({ queryKey: ["rules", b.id] });
+  async function run(p: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>) {
+    setStatus("Saving…");
+    const { data, error } = await p;
+    if (error || !data?.length) { setStatus(error?.message ?? "Only the owner can change emergency rules."); return false; }
+    await refresh();
+    setStatus("Saved");
+    return true;
+  }
+  async function add() {
+    const d = newText.trim();
+    if (!d) return setStatus("Describe the rule first.");
+    if (rules.some((r) => r.description.toLowerCase() === d.toLowerCase())) return setStatus("That rule already exists.");
+    const priority = Math.max(0, ...rules.map((r) => r.priority)) + 1;
+    if (await run(supabase.from("business_rules").insert({ business_id: b.id, rule_type: "emergency", description: d, priority }).select("id"))) setNewText("");
+  }
+  return (
+    <Card>
+      <SectionLabel>Emergency situations</SectionLabel>
+      <p className="mb-3 text-xs text-muted-foreground">
+        The AI escalates immediately when a caller mentions any active rule. These saved rules are the only source of truth.
+      </p>
+      <ul className="space-y-2">
+        {rules.map((r) => (
+          <li key={r.id} className={`flex flex-wrap items-start gap-2.5 text-sm ${r.is_active ? "" : "opacity-55"}`}>
+            <span className={`mt-1.5 size-2 shrink-0 rounded-full ${r.is_active ? "bg-tomato" : "bg-line"}`} />
+            {editing === r.id ? (
+              <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+                <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Rule description" className={`${inputCls} mt-0 min-w-0 flex-1`} />
+                <button type="button" className={saveBtn} onClick={async () => {
+                  if (!text.trim()) return setStatus("Rule cannot be empty.");
+                  if (await run(supabase.from("business_rules").update({ description: text.trim() }).eq("id", r.id).select("id"))) setEditing(null);
+                }}>Save</button>
+                <button type="button" className={ghostBtn} onClick={() => setEditing(null)}>Cancel</button>
+              </div>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1">{r.description}{!r.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}</span>
+                <div className="flex shrink-0 gap-1.5">
+                  <button type="button" className={ghostBtn} onClick={() => { setEditing(r.id); setText(r.description); }}>Edit</button>
+                  <button type="button" className={ghostBtn} onClick={() => run(supabase.from("business_rules").update({ is_active: !r.is_active }).eq("id", r.id).select("id"))}>
+                    {r.is_active ? "Disable" : "Re-enable"}
+                  </button>
+                </div>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <input value={newText} onChange={(e) => setNewText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+          placeholder="e.g. Electrical sparks from equipment" aria-label="New emergency rule" className={`${inputCls} mt-0 min-w-0 flex-1`} />
+        <button type="button" onClick={add} className={smallBtn}>+ Add rule</button>
+      </div>
+      <div className="mt-3 flex justify-end"><Status s={status} /></div>
+    </Card>
   );
 }
