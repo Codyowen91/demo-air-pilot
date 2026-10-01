@@ -112,6 +112,7 @@ export async function bookSlot(db: Db, userId: string, businessId: string, leadI
   }
   const { data, error } = await db.rpc("book_slot", { _business_id: businessId, _lead_id: leadId, _slot_id: slotId, _service_label: lead?.service_requested ?? "" });
   if (error) {
+    console.error("[rules-engine] book_slot rpc error", error.code, error.message);
     const r = { ok: false, code: error.code === "23505" ? "slot_unavailable" : "error", reason: error.code === "23505" ? "Slot is already booked" : "Booking failed" };
     await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, r);
     return r;
