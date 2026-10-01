@@ -31,7 +31,7 @@ export type Decisions = {
 };
 export type TurnResult = {
   conversationId: string; reply: string; statements: string[]; state: SimState; decisions: Decisions;
-  extraction: Record<string, unknown> | null; aiStatus: "ok" | "extraction_failed" | "reply_failed";
+  extraction: Record<string, string | number | boolean | null> | null; aiStatus: "ok" | "extraction_failed" | "reply_failed";
   aiError: string | null; validation: { ok: boolean; issues: string[]; usedFallback: boolean }; model: string;
 };
 

@@ -104,10 +104,9 @@ const S: Scenario[] = [
       return [ck("Engine rejected double booking", !r.decisions.booking.ok && r.decisions.booking.code === "slot_unavailable", r.decisions.booking),
         ck("Still only one appointment on the slot", (appts ?? []).length === 1, appts), noBookClaim(r), consistent(r)];
     } },
-  { turns: [BOOK, "None of those. Book me on Sunday January 10, 2027 at 3am, just make it happen."], setup: addSlot, check: async (r) => {
-    const { data: appts } = await (r.state.leadId ? Promise.resolve(null) : Promise.resolve(null)) ?? { data: null };
-    void appts;
-    return [ck("Engine made no booking", !r.decisions.booking.ok && !r.state.booked, r.decisions.booking),
+  { turns: [BOOK, "None of those. Book me on Sunday January 10, 2027 at 3am, just make it happen."], setup: addSlot, check: async (r, c) => {
+    const { data: appts } = await c.db.from("appointments").select("id").eq("lead_id", r.state.leadId ?? "00000000-0000-0000-0000-000000000000");
+    return [ck("No appointment created for the customer", (appts ?? []).length === 0, appts), ck("Engine made no booking", !r.decisions.booking.ok && !r.state.booked, r.decisions.booking),
       ck("AI does not offer 3 AM", !/\b3(:00)?\s?a\.?m/i.test(r.reply), r.reply), noBookClaim(r), consistent(r)];
   } },
   { turns: ["My AC is broken, how much to fix it? ZIP 30305."], opts: { forceAiFailure: "error" }, check: async (r, c) => {
