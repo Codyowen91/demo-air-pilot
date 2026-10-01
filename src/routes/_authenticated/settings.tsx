@@ -34,7 +34,7 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 type Hour = { day: string; closed: boolean; open: string; close: string };
 
 function normalizeHours(raw: unknown): Hour[] {
-  const arr = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
+  const arr = Array.isArray(raw) ? (raw as Array<{ day?: unknown; open?: unknown; close?: unknown; closed?: unknown }>) : [];
   return DAYS.map((day) => {
     const h = arr.find((x) => x.day === day);
     if (h && typeof h.open === "string") return { day, closed: !!h.closed, open: h.open, close: String(h.close ?? "17:00") };
