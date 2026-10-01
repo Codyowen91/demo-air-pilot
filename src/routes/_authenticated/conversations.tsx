@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { StatusBadge, PageHeader } from "@/components/ops";
+import { SimBadge, StatusBadge, PageHeader } from "@/components/ops";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useBusiness } from "@/hooks/use-business";
 import { conversationsQuery, fmtTime, timeAgo } from "@/lib/business-data";
@@ -75,7 +75,7 @@ function ConversationsPage() {
           <div className="flex items-center justify-between border-b border-line bg-paper/60 px-4 py-3">
             <div>
               <p className="font-display text-sm font-bold">{active.customer}</p>
-              <p className="font-mono text-[11px] text-muted-foreground">{active.phone} · {active.channel}</p>
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{active.phone} · {active.channel === "AI simulator" ? <SimBadge /> : active.channel}</p>
             </div>
             <StatusBadge status={active.outcome} />
           </div>
