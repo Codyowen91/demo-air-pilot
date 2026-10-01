@@ -25,10 +25,12 @@ export const Route = createFileRoute("/_authenticated/settings")({
 const inputCls =
   "mt-1 w-full rounded-md bg-paper px-3 py-2 text-sm border border-line outline-none transition-shadow duration-200 focus:ring-2 focus:ring-brand";
 const smallBtn =
-  "rounded-md bg-ink px-4 py-2 font-display text-xs font-bold text-paper transition-colors duration-200 hover:bg-ink/85 disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center rounded-md bg-ink px-4 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 disabled:opacity-50";
 const ghostBtn = "inline-flex min-h-10 items-center justify-center rounded-md border border-line bg-card px-3 text-sm font-semibold transition-colors hover:bg-paper";
 const saveBtn =
-  "rounded-md bg-brand px-5 py-2 font-display text-xs font-bold text-primary-foreground transition-colors duration-200 hover:bg-brand-deep disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand-deep disabled:opacity-50";
+
+const SECTIONS = [["business", "Business"], ["service-area", "Service area"], ["services", "Services"], ["hours", "Hours"], ["emergency", "Emergency rules"], ["ai", "AI receptionist"], ["testing", "Testing"]] as const;
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Hour = { day: string; closed: boolean; open: string; close: string };
@@ -61,12 +63,38 @@ function SettingsPage() {
   return (
     <AppShell>
       <PageHeader eyebrow={<>Configuration</>} title={<>Settings</>} description={<>What the AI receptionist knows about your business</>} />
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <BusinessInfo />
-        <ServiceArea />
-        <div className="lg:col-span-2"><Services /></div>
-        <Hours />
-        <EmergencyRules />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="lg:sticky lg:top-8 lg:self-start">
+          <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-0.5">
+            {SECTIONS.map(([id, label]) => (
+              <li key={id}><a href={`#${id}`} className="inline-flex min-h-10 items-center rounded-md border border-line bg-card px-3 text-sm font-medium text-ink/80 transition-colors hover:text-ink lg:w-full lg:border-transparent lg:bg-transparent lg:hover:bg-card">{label}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0 space-y-6">
+          <section id="business" className="scroll-mt-24"><BusinessInfo /></section>
+          <section id="service-area" className="scroll-mt-24"><ServiceArea /></section>
+          <section id="services" className="scroll-mt-24"><Services /></section>
+          <section id="hours" className="scroll-mt-24"><Hours /></section>
+          <section id="emergency" className="scroll-mt-24"><EmergencyRules /></section>
+          <section id="ai" className="scroll-mt-24">
+            <Card>
+              <SectionLabel>AI receptionist</SectionLabel>
+              <p className="text-sm text-muted-foreground">Text-only simulation. The AI only rewords what the rules engine decided from the settings above.</p>
+              <Link to="/simulator" className={`${ghostBtn} mt-4`}>Open AI receptionist simulator →</Link>
+            </Card>
+          </section>
+          <section id="testing" className="scroll-mt-24">
+            <Card>
+              <SectionLabel>Testing</SectionLabel>
+              <p className="text-sm text-muted-foreground">Run the rules engine and staff review test suites, or the simulator scenarios.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link to="/rules-tests" className={ghostBtn}>Rules engine & staff review tests →</Link>
+                <Link to="/simulator" className={ghostBtn}>Simulator scenarios →</Link>
+              </div>
+            </Card>
+          </section>
+        </div>
       </div>
     </AppShell>
   );
