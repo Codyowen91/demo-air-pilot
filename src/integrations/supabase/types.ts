@@ -207,29 +207,35 @@ export type Database = {
       }
       business_rules: {
         Row: {
+          action: string
           business_id: string
           created_at: string
           description: string
           id: string
           is_active: boolean
+          keywords: string[]
           priority: number
           rule_type: string
         }
         Insert: {
+          action?: string
           business_id: string
           created_at?: string
           description: string
           id?: string
           is_active?: boolean
+          keywords?: string[]
           priority?: number
           rule_type: string
         }
         Update: {
+          action?: string
           business_id?: string
           created_at?: string
           description?: string
           id?: string
           is_active?: boolean
+          keywords?: string[]
           priority?: number
           rule_type?: string
         }
@@ -630,6 +636,7 @@ export type Database = {
           is_active: boolean
           name: string
           price_label: string
+          price_max: number | null
           requires_quote: boolean
           sort_order: number
         }
@@ -643,6 +650,7 @@ export type Database = {
           is_active?: boolean
           name: string
           price_label: string
+          price_max?: number | null
           requires_quote?: boolean
           sort_order?: number
         }
@@ -656,6 +664,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           price_label?: string
+          price_max?: number | null
           requires_quote?: boolean
           sort_order?: number
         }
@@ -674,6 +683,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      book_slot: {
+        Args: {
+          _business_id: string
+          _ends_at?: string
+          _lead_id: string
+          _service_label: string
+          _slot_id: string
+        }
+        Returns: Json
+      }
       claim_demo_business: { Args: never; Returns: string }
       has_business_role: {
         Args: {
