@@ -43,7 +43,7 @@ function ConversationsPage() {
         </p>
       </div>
 
-      <div className="mt-5 grid gap-4 md:grid-cols-[320px_1fr]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
         {/* Thread list */}
         <div className="space-y-2">
           {conversations.map((c) => (

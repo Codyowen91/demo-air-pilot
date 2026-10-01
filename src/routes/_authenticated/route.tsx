@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated")({
     </div>
   ),
   errorComponent: ({ error }) => (
-    <div className="grid min-h-screen place-items-center bg-paper p-6 text-center text-sm">{error.message}</div>
+    <div className="grid min-h-screen place-items-center bg-paper p-6 text-center text-sm">{error instanceof Error ? error.message : String(error)}</div>
   ),
   component: Gate,
 });
