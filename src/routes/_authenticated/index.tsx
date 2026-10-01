@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel, StatusBadge, UrgencyBadge } from "@/components/ops";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { btnPrimary, btnSecondary, Card, PageHeader, StatusBadge, UrgencyBadge } from "@/components/ops";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { LeadStatus } from "@/lib/demo-data";
 import { useBusiness } from "@/hooks/use-business";
@@ -49,107 +50,98 @@ function Dashboard() {
     id: n.id, text: n.title, time: timeAgo(n.created_at),
     tone: (["emerald", "tomato", "cobalt"].includes(n.tone) ? n.tone : "cobalt") as keyof typeof toneDot,
   }));
-  const today = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: business.timezone });
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: business.timezone });
+  const emergencies = openEsc.filter((e) => e.is_emergency);
+  const urgentOpen = openEsc.filter((e) => e.is_emergency || e.urgency === "Urgent");
+  const passRate = dashboardStats.newLeads ? Math.round((dashboardStats.qualifiedLeads / dashboardStats.newLeads) * 100) : 0;
+  const pending = appts.filter((a) => a.status === "Pending").length;
+  const kpis = [
+    { label: "New leads", value: dashboardStats.newLeads, sub: "All captured leads", to: "/leads" as const },
+    { label: "Qualified", value: dashboardStats.qualifiedLeads, sub: `${passRate}% of leads`, to: "/leads" as const },
+    { label: "Booked appointments", value: dashboardStats.bookedAppointments, sub: `${pending} pending confirmation`, to: "/appointments" as const },
+  ];
   return (
     <AppShell>
-      <div className="flex items-end justify-between gap-3 animate-rise">
-        <div>
-          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">
-            Today · {today}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">
-            Command
-            <br className="md:hidden" /> Center
-          </h1>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-            Recovered
-          </p>
-          <p className="font-display text-2xl font-semibold leading-none text-emerald md:text-3xl">
-            ${dashboardStats.recoveredRevenue.toLocaleString()}
-          </p>
-          <p className="font-mono text-[11px] text-muted-foreground">Booked value</p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow={today}
+        title="Dashboard"
+        description="Your AI receptionist's leads, bookings and anything that needs a person."
+        actions={<><Link to="/simulator" className={btnSecondary}>Open simulator</Link><Link to="/escalations" className={btnPrimary}>Review queue</Link></>}
+      />
 
-      <div className="mt-5">
-        <SectionLabel>This week</SectionLabel>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="animate-rise rounded-lg bg-emerald p-4 text-primary-foreground ring-1 ring-black/5 [animation-delay:100ms]">
-            <p className="font-mono text-[11px] uppercase tracking-wider opacity-80">New Leads</p>
-            <p className="mt-1.5 font-display text-4xl font-semibold leading-none">{dashboardStats.newLeads}</p>
-            <p className="mt-2 font-mono text-[11px] opacity-85">All captured leads</p>
+      {urgentOpen.length > 0 ? (
+        <Link to="/escalations" className="mb-6 flex items-center gap-3 rounded-lg border border-tomato/30 bg-tomato-soft p-4 transition-colors hover:border-tomato/60">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-md bg-tomato text-primary-foreground"><AlertTriangle className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-tomato">{urgentOpen.length} urgent {urgentOpen.length === 1 ? "item needs" : "items need"} a person now</p>
+            <p className="truncate text-sm text-ink/75">{emergencies.length ? `${emergencies.length} emergency · ` : ""}{urgentOpen[0]!.customer_name} — {urgentOpen[0]!.reason}</p>
           </div>
-          <Card className="animate-rise [animation-delay:160ms]">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Qualified</p>
-            <p className="mt-1.5 font-display text-4xl font-semibold leading-none">{dashboardStats.qualifiedLeads}</p>
-            <p className="mt-2 font-mono text-[11px] text-muted-foreground">{dashboardStats.newLeads ? Math.round((dashboardStats.qualifiedLeads / dashboardStats.newLeads) * 100) : 0}% pass rate</p>
-          </Card>
-          <Card className="animate-rise [animation-delay:220ms]">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Booked Appts</p>
-            <p className="mt-1.5 font-display text-4xl font-semibold leading-none">{dashboardStats.bookedAppointments}</p>
-            <p className="mt-2 font-mono text-[11px] text-muted-foreground">{appts.filter((a) => a.status === "Pending").length} pending</p>
-          </Card>
-          <Card className="animate-rise [animation-delay:280ms]">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Escalations</p>
-            <p className="mt-1.5 font-display text-4xl font-semibold leading-none text-tomato">{dashboardStats.escalations}</p>
-            <p className="mt-2 font-mono text-[11px] text-muted-foreground">{openEsc.filter((e) => e.urgency === "Urgent").length} urgent</p>
-          </Card>
+          <span className="hidden shrink-0 text-sm font-semibold text-tomato sm:inline">Review →</span>
+        </Link>
+      ) : (
+        <div className="mb-6 flex items-center gap-3 rounded-lg border border-line bg-card p-4 text-sm">
+          <CheckCircle2 aria-hidden className="size-5 shrink-0 text-emerald" /> <span>No urgent items. The AI receptionist is handling things.</span>
         </div>
-      </div>
+      )}
 
-      <section className="mt-6">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold tracking-tight">Recent leads</h2>
-          <Link
-            to="/leads"
-            className="rounded-md bg-brand px-4 py-2 font-display text-sm font-bold text-primary-foreground transition-colors duration-200 hover:bg-brand-deep"
-          >
-            View all
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)]">
+        <Card className="flex flex-col justify-between">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">Recovered booked value</p>
+            <p className="mt-2 font-display text-4xl font-semibold tracking-tight md:text-5xl">${dashboardStats.recoveredRevenue.toLocaleString()}</p>
+            <p className="mt-2 text-sm text-muted-foreground">From {dashboardStats.bookedAppointments} active appointments</p>
+          </div>
+          <Link to="/escalations" className="mt-6 flex items-center justify-between rounded-md border border-line bg-paper px-4 py-3 transition-colors hover:border-ink/20">
+            <span className="text-sm font-medium">Open escalations</span>
+            <span className="flex items-center gap-2">
+              <span className={`font-display text-2xl font-semibold ${dashboardStats.escalations ? "text-tomato" : ""}`}>{dashboardStats.escalations}</span>
+              {urgentOpen.length > 0 && <span className="text-xs font-semibold text-tomato">{urgentOpen.length} urgent</span>}
+            </span>
           </Link>
-        </div>
-        <div className="overflow-hidden rounded-lg bg-card border border-line">
-          <div className="flex items-center justify-between border-b border-line bg-paper/60 px-4 py-3">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Lead</span>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Status / Value</span>
-          </div>
-          {leads.slice(0, 4).map((lead, i) => (
-            <div
-              key={lead.id}
-              className={`flex items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-paper ${i < 3 ? "border-b border-line" : ""}`}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-sm font-bold">{lead.name}</p>
-                <p className="truncate font-mono text-[11px] text-muted-foreground">
-                  {lead.service} · {lead.zip}
-                </p>
-              </div>
-              <UrgencyBadge urgency={lead.urgency} />
-              <div className="shrink-0 text-right">
-                <StatusBadge status={lead.status} />
-                <p className="mt-1 font-mono text-[11px] font-medium">${lead.value.toLocaleString()}</p>
-              </div>
-            </div>
+        </Card>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          {kpis.map((k, i) => (
+            <Link key={k.label} to={k.to} className={`rounded-lg border border-line bg-card p-5 shadow-card transition-colors hover:border-ink/20 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
+              <p className="text-sm font-medium text-muted-foreground">{k.label}</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight">{k.value}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{k.sub}</p>
+            </Link>
           ))}
         </div>
-      </section>
+      </div>
 
-      <section className="mt-6">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold tracking-tight">Recent activity</h2>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Live</span>
-        </div>
-        <div className="space-y-2">
-          {recentActivity.map((item) => (
-            <div key={item.id} className="flex items-center gap-3 rounded-md bg-card p-3 border border-line">
-              <span className={`size-2 shrink-0 rounded-full ${toneDot[item.tone]}`} />
-              <p className="flex-1 text-pretty text-sm">{item.text}</p>
-              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{item.time}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="font-display text-base font-semibold">Recent leads</h2>
+            <Link to="/leads" className="text-sm font-semibold text-brand hover:underline">View all</Link>
+          </div>
+          <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_auto_auto_auto] gap-4 bg-paper px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground md:grid">
+            <span>Customer</span><span>Issue</span><span>Priority</span><span>Status</span><span className="text-right">Value</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {leads.slice(0, 5).map((l) => (
+              <li key={l.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 px-5 py-3.5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_auto_auto_auto] md:items-center md:gap-4">
+                <p className="truncate text-sm font-semibold">{l.name}</p>
+                <p className="text-right text-sm font-semibold md:order-last">${l.value.toLocaleString()}</p>
+                <p className="truncate text-sm text-muted-foreground">{l.service} · {l.zip}</p>
+                <div className="flex justify-end gap-1.5 md:contents"><UrgencyBadge urgency={l.urgency} /><StatusBadge status={l.status} /></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="rounded-lg border border-line bg-card shadow-card">
+          <div className="border-b border-line px-5 py-4"><h2 className="font-display text-base font-semibold">Recent activity</h2></div>
+          <ul className="divide-y divide-line">
+            {recentActivity.map((a) => (
+              <li key={a.id} className="flex gap-3 px-5 py-3">
+                <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${toneDot[a.tone]}`} />
+                <div className="min-w-0"><p className="text-sm">{a.text}</p><p className="text-xs text-muted-foreground">{a.time}</p></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </AppShell>
   );
 }
