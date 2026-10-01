@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel } from "@/components/ops";
+import { Card, SectionLabel, PageHeader } from "@/components/ops";
 import { useBusiness } from "@/hooks/use-business";
 import { supabase } from "@/integrations/supabase/client";
 import { runSimScenario, sendSimMessage } from "@/lib/simulator.functions";
@@ -108,11 +108,7 @@ function SimulatorPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Internal prototype</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">AI Receptionist Simulator</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Act as a customer. Replies come from an automated AI receptionist that may only repeat what the rules engine decided. Text only — nothing is sent to real customers.</p>
-      </div>
+      <PageHeader eyebrow=<>Internal prototype</> title=<>AI Receptionist Simulator</> description=<>Act as a customer. Replies come from an automated AI receptionist that may only repeat what the rules engine decided. Text only — nothing is sent to real customers.</> />
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-h-[420px] flex-col overflow-hidden rounded-lg bg-card border border-line">

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { StatusBadge } from "@/components/ops";
+import { StatusBadge, PageHeader } from "@/components/ops";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useBusiness } from "@/hooks/use-business";
 import { conversationsQuery, fmtTime, timeAgo } from "@/lib/business-data";
@@ -37,13 +37,7 @@ function ConversationsPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Inbox</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Conversations</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Customer threads handled by the AI receptionist
-        </p>
-      </div>
+      <PageHeader eyebrow=<>Inbox</> title=<>Conversations</> description=<>Customer threads handled by the AI receptionist</> />
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
         {/* Thread list */}

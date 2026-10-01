@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
-import { SectionLabel, StatusBadge } from "@/components/ops";
+import { SectionLabel, StatusBadge, PageHeader } from "@/components/ops";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useBusiness } from "@/hooks/use-business";
 import { appointmentsQuery, fmtDate, fmtTime } from "@/lib/business-data";
@@ -33,13 +33,7 @@ function AppointmentsPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Schedule</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Appointments</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {upcoming.length} upcoming · {completed.length} completed
-        </p>
-      </div>
+      <PageHeader eyebrow=<>Schedule</> title=<>Appointments</> description=<>{upcoming.length} upcoming · {completed.length} completed</> />
 
       <div className="mt-5">
         <SectionLabel>Upcoming</SectionLabel>

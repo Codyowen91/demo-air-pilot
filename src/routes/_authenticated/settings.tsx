@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel } from "@/components/ops";
+import { Card, SectionLabel, PageHeader } from "@/components/ops";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,11 +60,7 @@ function useStatus() {
 function SettingsPage() {
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Configuration</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Settings</h1>
-        <p className="mt-2 text-sm text-muted-foreground">What the AI receptionist knows about your business</p>
-      </div>
+      <PageHeader eyebrow=<>Configuration</> title=<>Settings</> description=<>What the AI receptionist knows about your business</> />
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <BusinessInfo />
         <ServiceArea />

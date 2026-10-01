@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Card, SectionLabel } from "@/components/ops";
+import { Card, SectionLabel, PageHeader } from "@/components/ops";
 import { useBusiness } from "@/hooks/use-business";
 import { checkServiceArea, evaluateEscalation, getPrice, runRulesTestSuite } from "@/lib/rules-engine.functions";
 import type { Suite } from "@/lib/rules-engine/tests";
@@ -50,11 +50,7 @@ function RulesTestsPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Developer</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Rules engine tests</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Deterministic decisions from your saved settings. No AI is involved.</p>
-      </div>
+      <PageHeader eyebrow=<>Developer</> title=<>Rules engine tests</> description=<>Deterministic decisions from your saved settings. No AI is involved.</> />
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
         <Card>

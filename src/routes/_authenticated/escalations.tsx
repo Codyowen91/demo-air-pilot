@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { StatusBadge, UrgencyBadge } from "@/components/ops";
+import { StatusBadge, UrgencyBadge, PageHeader } from "@/components/ops";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useBusiness } from "@/hooks/use-business";
 import { asUrgency, escalationsQuery, fmtDate, fmtTime } from "@/lib/business-data";
@@ -35,11 +35,7 @@ function EscalationsPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Needs a human</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Escalations</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{counts.escalation + counts.staff_follow_up} need attention</p>
-      </div>
+      <PageHeader eyebrow=<>Needs a human</> title=<>Escalations</> description=<>{counts.escalation + counts.staff_follow_up} need attention</> />
 
       <div className="mt-5 grid grid-cols-2 gap-2" role="tablist">
         {([["escalation", "Escalations"], ["staff_follow_up", "Staff follow-ups"]] as const).map(([k, label]) => (

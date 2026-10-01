@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { StatusBadge, UrgencyBadge } from "@/components/ops";
+import { StatusBadge, UrgencyBadge, PageHeader } from "@/components/ops";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { LeadStatus } from "@/lib/demo-data";
 import { useBusiness } from "@/hooks/use-business";
@@ -36,20 +36,14 @@ function LeadsPage() {
 
   return (
     <AppShell>
-      <div className="animate-rise">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-brand">Pipeline</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">Leads</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {leads.length} leads captured by the AI receptionist
-        </p>
-      </div>
+      <PageHeader eyebrow=<>Pipeline</> title=<>Leads</> description=<>{leads.length} leads captured by the AI receptionist</> />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {filters.map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-3.5 py-1.5 font-display text-xs font-bold transition-colors duration-200 ${
+            className={`min-h-9 rounded-md px-3 text-sm font-semibold transition-colors duration-200 ${
               filter === f ? "bg-ink text-paper" : "bg-card text-muted-foreground border border-line hover:text-ink"
             }`}
           >
