@@ -257,7 +257,10 @@ export async function runTurn(db: Db, userId: string, businessId: string, conver
     const { data: e, error } = await db.from("escalations").insert({
       business_id: businessId, conversation_id: convId, lead_id: state.leadId, customer_name: state.name ?? "Unknown (simulator)",
       phone: state.phone, reason: emer.emergency ? emer.rule.description : esc.reason, urgency,
-      detail: "Raised by the rules engine during an AI receptionist simulation.", ref_code: `E-SIM-${rand()}`, status: "Open",
+      detail: "Raised by the rules engine during an AI receptionist simulation.", ref_code: `E-SIM-${rand()}`, status: "New",
+      kind: "escalation", is_emergency: emer.emergency, is_simulation: true, rule_id: esc.ruleId, trigger_message: message.slice(0, 2000),
+      decision: { emergency: d.emergency, escalation: d.escalation, serviceArea: d.serviceArea, hours: d.hours, service: d.service, decidedAt: now.toISOString() } as unknown as Json,
+      collected: collectedSnapshot(state) as unknown as Json,
     }).select("id").single();
     if (error) console.error("[simulator] escalation insert failed", error.message); else state.escalationId = e.id;
   }
@@ -306,7 +309,10 @@ export async function runTurn(db: Db, userId: string, businessId: string, conver
     const { data: e } = await db.from("escalations").insert({
       business_id: businessId, conversation_id: convId, lead_id: state.leadId, customer_name: state.name ?? "Unknown (simulator)",
       phone: state.phone, reason: "AI receptionist unavailable — staff follow-up needed", urgency: state.escalated ? urgency : "High",
-      detail: "The AI service failed or returned malformed data during a simulation. No business answer was generated.", ref_code: `E-SIM-${rand()}`, status: "Open",
+      detail: "The AI service failed or returned malformed data during a simulation. No business answer was generated.", ref_code: `E-SIM-${rand()}`, status: "New",
+      kind: "staff_follow_up", is_emergency: false, is_simulation: true, rule_id: state.escalation?.ruleId ?? null, trigger_message: message.slice(0, 2000),
+      decision: { aiStatus, aiError, emergency: d.emergency, escalation: d.escalation, decidedAt: now.toISOString() } as unknown as Json,
+      collected: collectedSnapshot(state) as unknown as Json,
     }).select("id").single();
     state.aiFailEscalationId = e?.id ?? null;
   }
@@ -349,6 +355,12 @@ export async function runTurn(db: Db, userId: string, businessId: string, conver
     extraction: ex ? { ...ex, address: ex.address ? "(provided — not stored)" : null } : null,
     aiStatus, aiError, validation: { ok: !issues.length, issues, usedFallback }, model: SIM_MODEL,
   };
+}
+
+/** What the AI had collected when the record was raised (street address is never stored). */
+function collectedSnapshot(s: SimState) {
+  return { name: s.name, phone: s.phone, zip: s.zip, problem: s.problem, service: s.service ?? s.serviceUnlisted,
+    indoorTemp: s.indoorRaw ?? null, outdoorTemp: s.outdoorRaw ?? null, customerUrgency: s.customerUrgency, addressProvided: s.addressProvided };
 }
 
 function normTime(t: string) {

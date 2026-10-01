@@ -6,6 +6,7 @@ import { Card, SectionLabel } from "@/components/ops";
 import { useBusiness } from "@/hooks/use-business";
 import { checkServiceArea, evaluateEscalation, getPrice, runRulesTestSuite } from "@/lib/rules-engine.functions";
 import type { Suite } from "@/lib/rules-engine/tests";
+import { runEscalationReviewTests } from "@/lib/escalations.functions";
 
 export const Route = createFileRoute("/_authenticated/rules-tests")({
   head: () => ({
@@ -27,6 +28,7 @@ const btn = "rounded-full bg-ink px-4 py-2 font-display text-xs font-bold text-p
 function RulesTestsPage() {
   const b = useBusiness();
   const run = useServerFn(runRulesTestSuite);
+  const runReview = useServerFn(runEscalationReviewTests);
   const zipFn = useServerFn(checkServiceArea);
   const priceFn = useServerFn(getPrice);
   const escFn = useServerFn(evaluateEscalation);
@@ -38,9 +40,9 @@ function RulesTestsPage() {
   const [msg, setMsg] = useState("My AC stopped working and it's 95 degrees inside");
   const [out, setOut] = useState("");
 
-  async function runAll() {
-    setBusy(true); setErr("");
-    try { setSuite(await run({ data: { businessId: b.id } })); } catch (e) { setErr((e as Error).message); }
+  async function runAll(which: "rules" | "review" = "rules") {
+    setBusy(true); setErr(""); setSuite(null);
+    try { setSuite(await (which === "review" ? runReview : run)({ data: { businessId: b.id } })); } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   }
   const ask = async (p: Promise<unknown>) => { try { setOut(JSON.stringify(await p, null, 2)); } catch (e) { setOut((e as Error).message); } };
@@ -57,7 +59,10 @@ function RulesTestsPage() {
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
         <Card>
           <SectionLabel>Automated suite</SectionLabel>
-          <button type="button" onClick={runAll} disabled={busy} className={btn}>{busy ? "Running…" : "Run all tests"}</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => runAll("rules")} disabled={busy} className={btn}>{busy ? "Running…" : "Run all tests"}</button>
+            <button type="button" onClick={() => runAll("review")} disabled={busy} className={btn}>Run staff review tests</button>
+          </div>
           {err && <p className="mt-3 text-sm text-tomato">{err}</p>}
           {suite && (
             <div className="mt-4">

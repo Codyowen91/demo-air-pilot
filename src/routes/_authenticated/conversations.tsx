@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/conversations")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { c?: string } => (typeof s["c"] === "string" ? { c: s["c"] } : {}),
   component: ConversationsPage,
 });
 
@@ -30,7 +31,8 @@ function ConversationsPage() {
       .sort((a, b) => a.sent_at.localeCompare(b.sent_at))
       .map((m) => ({ from: m.sender === "ai" ? "ai" : "customer", text: m.body, time: fmtTime(m.sent_at, business.timezone) })),
   }));
-  const [activeId, setActiveId] = useState(conversations[0]?.id);
+  const { c: requested } = Route.useSearch();
+  const [activeId, setActiveId] = useState(conversations.find((c) => c.id === requested)?.id ?? conversations[0]?.id);
   const active = conversations.find((c) => c.id === activeId);
 
   return (

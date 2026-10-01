@@ -20,6 +20,8 @@ const statusStyles: Record<LeadStatus | string, string> = {
   Open: "bg-tomato/12 text-tomato",
   "In progress": "bg-amber/12 text-amber",
   Resolved: "bg-emerald/12 text-emerald",
+  "In Review": "bg-amber/12 text-amber",
+  "In Progress": "bg-amber/12 text-amber",
 };
 
 export function UrgencyBadge({ urgency }: { urgency: Urgency }) {
