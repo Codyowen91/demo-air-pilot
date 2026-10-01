@@ -60,7 +60,7 @@ export async function getPrice(db: Db, userId: string, businessId: string, servi
 }
 
 async function loadRules(db: Db, businessId: string) {
-  const { data, error } = await db.from("business_rules").select("id, rule_type, description, priority, is_active, keywords, action").eq("business_id", businessId);
+  const { data, error } = await db.from("business_rules").select("id, rule_type, description, priority, is_active, keywords, action, condition_type, condition_value, context_keywords").eq("business_id", businessId);
   if (error) throw new Error(error.message);
   return data ?? [];
 }
@@ -69,7 +69,7 @@ export async function evaluateEmergency(db: Db, userId: string, businessId: stri
   await loadBusiness(db, businessId);
   const r = core.evaluateEmergencyCore(await loadRules(db, businessId), message);
   await audit(db, userId, businessId, "emergency", msgSummary(message),
-    { emergency: r.emergency, reason: r.reason, rule_id: r.emergency ? r.rule.ruleId : null, matched: r.emergency ? r.rule.matched : [] },
+    { emergency: r.emergency, reason: r.reason, rule_id: r.emergency ? r.rule.ruleId : null, matched: r.emergency ? r.rule.matched : [], unconfirmed_rule_ids: r.unconfirmed.map((u) => u.ruleId) },
     { type: "business_rule", id: r.emergency ? r.rule.ruleId : null });
   return r;
 }
