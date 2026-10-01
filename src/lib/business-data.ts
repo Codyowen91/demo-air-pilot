@@ -69,7 +69,11 @@ export const escalationsQuery = (businessId: string) =>
 export const escalationQuery = (id: string) =>
   queryOptions({
     queryKey: ["escalation", id],
-    queryFn: () => must(supabase.from("escalations").select("*").eq("id", id).maybeSingle()),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("escalations").select("*").eq("id", id).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
   });
 
 export const servicesQuery = (businessId: string) =>

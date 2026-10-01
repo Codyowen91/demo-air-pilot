@@ -74,8 +74,8 @@ function ReviewPage() {
   }
   const decision = (e.decision ?? {}) as Record<string, Record<string, unknown> | unknown>;
   const collected = (e.collected ?? {}) as Record<string, unknown>;
-  const emer = decision.emergency as { emergency?: boolean; rule?: string; reason?: string } | undefined;
-  const escd = decision.escalation as { priority?: string; reason?: string } | undefined;
+  const emer = decision["emergency"] as { emergency?: boolean; rule?: string; reason?: string } | undefined;
+  const escd = decision["escalation"] as { priority?: string; reason?: string } | undefined;
   const canResolve = note.trim().length >= 5;
 
   return (
@@ -123,15 +123,15 @@ function ReviewPage() {
               {emer && <><dt className="text-muted-foreground">Emergency</dt><dd className="break-words">{show(emer.emergency)}{emer.rule ? ` — ${emer.rule}` : ""}</dd></>}
               {escd && <><dt className="text-muted-foreground">Priority</dt><dd>{show(escd.priority)}</dd>
                 <dt className="text-muted-foreground">Reason</dt><dd className="break-words">{show(escd.reason)}</dd></>}
-              {"aiStatus" in decision && <><dt className="text-muted-foreground">AI status</dt><dd className="break-words">{show(decision.aiStatus)}{decision.aiError ? ` — ${String(decision.aiError)}` : ""}</dd></>}
-              {"decidedAt" in decision && <><dt className="text-muted-foreground">Decided</dt><dd>{fmtDate(String(decision.decidedAt), tz)} · {fmtTime(String(decision.decidedAt), tz)}</dd></>}
+              {"aiStatus" in decision && <><dt className="text-muted-foreground">AI status</dt><dd className="break-words">{show(decision["aiStatus"])}{decision["aiError"] ? ` — ${String(decision["aiError"])}` : ""}</dd></>}
+              {"decidedAt" in decision && <><dt className="text-muted-foreground">Decided</dt><dd>{fmtDate(String(decision["decidedAt"]), tz)} · {fmtTime(String(decision["decidedAt"]), tz)}</dd></>}
             </dl>
           )}
           <SectionLabel><span className="mt-4 block">What the AI collected</span></SectionLabel>
           {Object.keys(collected).length === 0 ? <p className="text-sm text-muted-foreground">Nothing recorded.</p> : (
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
-              {[["Name", collected.name], ["Phone", collected.phone], ["ZIP", collected.zip], ["Problem", collected.problem], ["Service", collected.service],
-                ["Indoor temp", collected.indoorTemp], ["Outdoor temp", collected.outdoorTemp], ["Customer urgency", collected.customerUrgency], ["Address given", collected.addressProvided]]
+              {[["Name", collected["name"]], ["Phone", collected["phone"]], ["ZIP", collected["zip"]], ["Problem", collected["problem"]], ["Service", collected["service"]],
+                ["Indoor temp", collected["indoorTemp"]], ["Outdoor temp", collected["outdoorTemp"]], ["Customer urgency", collected["customerUrgency"]], ["Address given", collected["addressProvided"]]]
                 .map(([k, v]) => <Fragment key={String(k)}><dt className="text-muted-foreground">{String(k)}</dt><dd className="break-words">{show(v)}</dd></Fragment>)}
             </dl>
           )}
