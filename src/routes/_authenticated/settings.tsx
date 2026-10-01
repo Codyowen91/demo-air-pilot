@@ -332,6 +332,8 @@ function EmergencyRules() {
   const rules = all.filter((r) => r.rule_type === "emergency");
   const [editing, setEditing] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const [kw, setKw] = useState("");
+  const parseKw = (s: string) => Array.from(new Set(s.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean)));
   const [newText, setNewText] = useState("");
   const [status, setStatus] = useStatus();
   const refresh = () => qc.invalidateQueries({ queryKey: ["rules", b.id] });
@@ -348,7 +350,8 @@ function EmergencyRules() {
     if (!d) return setStatus("Describe the rule first.");
     if (rules.some((r) => r.description.toLowerCase() === d.toLowerCase())) return setStatus("That rule already exists.");
     const priority = Math.max(0, ...rules.map((r) => r.priority)) + 1;
-    if (await run(supabase.from("business_rules").insert({ business_id: b.id, rule_type: "emergency", description: d, priority }).select("id"))) setNewText("");
+    // New rules start with their description as the only trigger phrase; owners can add more via Edit.
+    if (await run(supabase.from("business_rules").insert({ business_id: b.id, rule_type: "emergency", description: d, priority, keywords: [d.toLowerCase()] }).select("id"))) setNewText("");
   }
   return (
     <Card>
@@ -363,17 +366,20 @@ function EmergencyRules() {
             {editing === r.id ? (
               <div className="flex min-w-0 flex-1 flex-wrap gap-2">
                 <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Rule description" className={`${inputCls} mt-0 min-w-0 flex-1`} />
+                <input value={kw} onChange={(e) => setKw(e.target.value)} aria-label="Trigger words" placeholder="Trigger words, comma separated" className={`${inputCls} mt-0 w-full`} />
                 <button type="button" className={saveBtn} onClick={async () => {
                   if (!text.trim()) return setStatus("Rule cannot be empty.");
-                  if (await run(supabase.from("business_rules").update({ description: text.trim() }).eq("id", r.id).select("id"))) setEditing(null);
+                  if (await run(supabase.from("business_rules").update({ description: text.trim(), keywords: parseKw(kw) }).eq("id", r.id).select("id"))) setEditing(null);
                 }}>Save</button>
                 <button type="button" className={ghostBtn} onClick={() => setEditing(null)}>Cancel</button>
               </div>
             ) : (
               <>
-                <span className="min-w-0 flex-1">{r.description}{!r.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}</span>
+                <span className="min-w-0 flex-1">{r.description}{!r.is_active && <span className="ml-2 font-mono text-[10px] uppercase text-muted-foreground">Disabled</span>}
+                  <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">Triggers: {r.keywords.length ? r.keywords.join(", ") : "none — this rule cannot match"}</span>
+                </span>
                 <div className="flex shrink-0 gap-1.5">
-                  <button type="button" className={ghostBtn} onClick={() => { setEditing(r.id); setText(r.description); }}>Edit</button>
+                  <button type="button" className={ghostBtn} onClick={() => { setEditing(r.id); setText(r.description); setKw(r.keywords.join(", ")); }}>Edit</button>
                   <button type="button" className={ghostBtn} onClick={() => run(supabase.from("business_rules").update({ is_active: !r.is_active }).eq("id", r.id).select("id"))}>
                     {r.is_active ? "Disable" : "Re-enable"}
                   </button>
