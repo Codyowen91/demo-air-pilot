@@ -248,6 +248,7 @@ export type Database = {
           address: string | null
           business_hours: Json
           created_at: string
+          description: string | null
           email: string | null
           id: string
           name: string
@@ -256,11 +257,13 @@ export type Database = {
           slug: string
           timezone: string
           updated_at: string
+          zip: string | null
         }
         Insert: {
           address?: string | null
           business_hours?: Json
           created_at?: string
+          description?: string | null
           email?: string | null
           id?: string
           name: string
@@ -269,11 +272,13 @@ export type Database = {
           slug: string
           timezone?: string
           updated_at?: string
+          zip?: string | null
         }
         Update: {
           address?: string | null
           business_hours?: Json
           created_at?: string
+          description?: string | null
           email?: string | null
           id?: string
           name?: string
@@ -282,6 +287,7 @@ export type Database = {
           slug?: string
           timezone?: string
           updated_at?: string
+          zip?: string | null
         }
         Relationships: []
       }
@@ -618,30 +624,39 @@ export type Database = {
           base_price: number | null
           business_id: string
           created_at: string
+          description: string | null
+          duration_minutes: number | null
           id: string
           is_active: boolean
           name: string
           price_label: string
+          requires_quote: boolean
           sort_order: number
         }
         Insert: {
           base_price?: number | null
           business_id: string
           created_at?: string
+          description?: string | null
+          duration_minutes?: number | null
           id?: string
           is_active?: boolean
           name: string
           price_label: string
+          requires_quote?: boolean
           sort_order?: number
         }
         Update: {
           base_price?: number | null
           business_id?: string
           created_at?: string
+          description?: string | null
+          duration_minutes?: number | null
           id?: string
           is_active?: boolean
           name?: string
           price_label?: string
+          requires_quote?: boolean
           sort_order?: number
         }
         Relationships: [

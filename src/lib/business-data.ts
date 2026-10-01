@@ -78,7 +78,7 @@ export const rulesQuery = (businessId: string) =>
     queryKey: ["rules", businessId],
     queryFn: () =>
       must(
-        supabase.from("business_rules").select("*").eq("business_id", businessId).eq("is_active", true).order("priority"),
+        supabase.from("business_rules").select("*").eq("business_id", businessId).order("priority"),
       ),
   });
 

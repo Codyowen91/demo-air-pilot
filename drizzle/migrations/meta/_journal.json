@@ -8,6 +8,13 @@
       "when": 1790574210671,
       "tag": "0000_business_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790813505950,
+      "tag": "0001_settings_config_layer",
+      "breakpoints": true
     }
   ]
 }
