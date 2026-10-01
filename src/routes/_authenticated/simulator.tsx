@@ -31,8 +31,8 @@ const ghost = "inline-flex min-h-10 items-center justify-center rounded-md borde
 
 function Row({ k, v, tone }: { k: string; v: React.ReactNode; tone?: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-line/60 py-1.5 text-xs last:border-0">
-      <span className="shrink-0 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{k}</span>
+    <div className="flex items-start justify-between gap-3 border-b border-line/60 py-2 text-[13px] last:border-0">
+      <span className="shrink-0 text-muted-foreground">{k}</span>
       <span className={`min-w-0 break-words text-right font-medium ${tone ?? ""}`}>{v ?? "—"}</span>
     </div>
   );

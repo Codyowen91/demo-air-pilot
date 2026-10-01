@@ -191,7 +191,7 @@ function ServiceArea() {
           <span key={zip} className="inline-flex items-center gap-1.5 rounded-md bg-paper py-1.5 pl-3 pr-1.5 font-mono text-xs border border-line">
             {zip}
             <button type="button" aria-label={`Remove ${zip}`} onClick={() => { setZips(zips.filter((x) => x !== zip)); setStatus("Unsaved changes"); }}
-              className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-tomato/15 hover:text-tomato">×</button>
+              className="-my-2 -mr-2 grid size-9 place-items-center rounded-full text-base text-muted-foreground hover:bg-tomato/15 hover:text-tomato">×</button>
           </span>
         ))}
         {zips.length === 0 && <p className="text-sm text-muted-foreground">No ZIP codes yet.</p>}
