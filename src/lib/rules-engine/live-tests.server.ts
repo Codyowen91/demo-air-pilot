@@ -33,9 +33,9 @@ export async function runLiveTests(db: eng.Db, userId: string, businessId: strin
   const { data: s } = await db.from("availability_slots").insert({ business_id: businessId, starts_at: "2027-01-04T15:00:00Z", ends_at: "2027-01-04T16:00:00Z" }).select("id").single();
   try {
     await t("Availability", "temporary slot listed as available", true, async () => (await eng.getAvailableSlots(db, userId, businessId, "2027-01-04")).slots.some((x) => x.id === s?.id));
-    await t("Booking", "valid booking succeeds", "booked", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id)).reason);
+    await t("Booking", "valid booking succeeds", "booked", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id)).code);
     await t("Booking", "slot marked booked after booking", true, async () => (await db.from("availability_slots").select("is_booked").eq("id", s!.id).single()).data?.is_booked);
-    await t("Booking", "double-book attempt rejected", "slot_unavailable", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id)).reason);
+    await t("Booking", "double-book attempt rejected", "slot_unavailable", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id)).code);
     await t("Booking", "booked slot no longer available", false, async () => (await eng.getAvailableSlots(db, userId, businessId, "2027-01-04")).slots.some((x) => x.id === s?.id));
     await t("Booking", "wrong-business slot rejected", "wrong_business", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, OTHER_SLOT)).code);
     await t("Booking", "invalid lead rejected", "lead_not_found", async () => (await eng.bookSlot(db, userId, businessId, crypto.randomUUID(), s!.id)).code);
