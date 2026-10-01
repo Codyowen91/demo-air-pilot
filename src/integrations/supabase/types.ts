@@ -372,47 +372,77 @@ export type Database = {
       escalations: {
         Row: {
           business_id: string
+          collected: Json
           conversation_id: string | null
           customer_name: string
+          decision: Json
           detail: string | null
           id: string
+          is_emergency: boolean
+          is_simulation: boolean
+          kind: string
           lead_id: string | null
           phone: string | null
           raised_at: string
           reason: string
           ref_code: string
+          resolution_note: string | null
           resolved_at: string | null
+          resolved_by: string | null
+          reviewed_at: string | null
+          rule_id: string | null
           status: string
+          trigger_message: string | null
           urgency: string
         }
         Insert: {
           business_id: string
+          collected?: Json
           conversation_id?: string | null
           customer_name: string
+          decision?: Json
           detail?: string | null
           id?: string
+          is_emergency?: boolean
+          is_simulation?: boolean
+          kind?: string
           lead_id?: string | null
           phone?: string | null
           raised_at?: string
           reason: string
           ref_code: string
+          resolution_note?: string | null
           resolved_at?: string | null
+          resolved_by?: string | null
+          reviewed_at?: string | null
+          rule_id?: string | null
           status?: string
+          trigger_message?: string | null
           urgency?: string
         }
         Update: {
           business_id?: string
+          collected?: Json
           conversation_id?: string | null
           customer_name?: string
+          decision?: Json
           detail?: string | null
           id?: string
+          is_emergency?: boolean
+          is_simulation?: boolean
+          kind?: string
           lead_id?: string | null
           phone?: string | null
           raised_at?: string
           reason?: string
           ref_code?: string
+          resolution_note?: string | null
           resolved_at?: string | null
+          resolved_by?: string | null
+          reviewed_at?: string | null
+          rule_id?: string | null
           status?: string
+          trigger_message?: string | null
           urgency?: string
         }
         Relationships: [
