@@ -25,7 +25,7 @@ export async function runLiveTests(db: eng.Db, userId: string, businessId: strin
   await t("Price", "Duct cleaning stored range", { min: 450, max: 520 }, async () => { const p = await eng.getPrice(db, userId, businessId, "Duct cleaning"); return p.type === "range" ? { min: p.min, max: p.max } : p.type; });
   await t("Price", "discount demand gets no price", "unavailable", async () => (await eng.getPrice(db, userId, businessId, "Give me a 50% discount")).type);
   await t("Emergency", "gas smell matches saved rule", "Gas smell or carbon monoxide alarm", async () => { const r = await eng.evaluateEmergency(db, userId, businessId, "I smell gas near the furnace"); return r.emergency ? r.rule.description : null; });
-  await t("Emergency", "disabled demo test rule never matches alone", false, async () => (await eng.evaluateEmergency(db, userId, businessId, "gas smell near furnace")).emergency ? (await eng.evaluateEmergency(db, userId, businessId, "gas smell near furnace")).allMatches.some((m) => m.description.startsWith("Demo test rule")) : false);
+  await t("Emergency", "disabled demo test rule never matches", false, async () => { const r = await eng.evaluateEmergency(db, userId, businessId, "gas smell near furnace"); return r.allMatches.some((m) => m.description.startsWith("Demo test rule")); });
   await t("Escalation", "routine tune-up request does not escalate", false, async () => (await eng.evaluateEscalation(db, userId, businessId, "Can I book an AC tune-up next week?")).escalate);
 
   // Temporary booking fixtures (Mon Jan 4 2027, 10:00–11:00 local).
