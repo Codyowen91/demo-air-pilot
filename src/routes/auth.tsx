@@ -1,3 +1,4 @@
+import { Zap } from "lucide-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -58,7 +59,7 @@ function AuthPage() {
     <div className="grid min-h-screen place-items-center bg-paper px-4 font-body text-ink antialiased">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2.5">
-          <div className="grid size-10 place-items-center rounded-md bg-brand font-display text-lg font-semibold text-primary-foreground">D</div>
+          <div className="grid size-10 place-items-center rounded-sm bg-brand text-primary-foreground"><Zap className="size-6" strokeWidth={2.5} /></div>
           <div className="leading-tight">
             <p className="font-display text-base font-semibold tracking-tight">Demo Air HVAC</p>
             <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">AI Command Center</p>
