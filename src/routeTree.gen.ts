@@ -19,6 +19,7 @@ import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedRulesTestsRouteImport } from './routes/_authenticated/rules-tests'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSimulatorRouteImport } from './routes/_authenticated/simulator'
+import { Route as AuthenticatedEscalationsIdRouteImport } from './routes/_authenticated/escalations_.$id'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -72,6 +73,12 @@ const AuthenticatedSimulatorRoute = AuthenticatedSimulatorRouteImport.update({
   path: '/simulator',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEscalationsIdRoute =
+  AuthenticatedEscalationsIdRouteImport.update({
+    id: '/escalations_/$id',
+    path: '/escalations/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/rules-tests': typeof AuthenticatedRulesTestsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/simulator': typeof AuthenticatedSimulatorRoute
+  '/escalations/$id': typeof AuthenticatedEscalationsIdRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -94,6 +102,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/simulator': typeof AuthenticatedSimulatorRoute
   '/': typeof AuthenticatedIndexRoute
+  '/escalations/$id': typeof AuthenticatedEscalationsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,6 +116,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/simulator': typeof AuthenticatedSimulatorRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/escalations_/$id': typeof AuthenticatedEscalationsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/rules-tests'
     | '/settings'
     | '/simulator'
+    | '/escalations/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/simulator'
     | '/'
+    | '/escalations/$id'
   id:
     | '__root__'
     | '/_authenticated'
@@ -143,6 +155,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/simulator'
     | '/_authenticated/'
+    | '/_authenticated/escalations_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -222,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSimulatorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/escalations_/$id': {
+      id: '/_authenticated/escalations_/$id'
+      path: '/escalations/$id'
+      fullPath: '/escalations/$id'
+      preLoaderRoute: typeof AuthenticatedEscalationsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -234,6 +254,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSimulatorRoute: typeof AuthenticatedSimulatorRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedEscalationsIdRoute: typeof AuthenticatedEscalationsIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -245,6 +266,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSimulatorRoute: AuthenticatedSimulatorRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedEscalationsIdRoute: AuthenticatedEscalationsIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

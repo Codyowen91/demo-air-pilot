@@ -66,6 +66,12 @@ export const escalationsQuery = (businessId: string) =>
       ),
   });
 
+export const escalationQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["escalation", id],
+    queryFn: () => must(supabase.from("escalations").select("*").eq("id", id).maybeSingle()),
+  });
+
 export const servicesQuery = (businessId: string) =>
   queryOptions({
     queryKey: ["services", businessId],

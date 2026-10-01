@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Card, SectionLabel, StatusBadge, UrgencyBadge } from "@/components/ops";
@@ -132,7 +132,7 @@ function ReviewPage() {
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
               {[["Name", collected.name], ["Phone", collected.phone], ["ZIP", collected.zip], ["Problem", collected.problem], ["Service", collected.service],
                 ["Indoor temp", collected.indoorTemp], ["Outdoor temp", collected.outdoorTemp], ["Customer urgency", collected.customerUrgency], ["Address given", collected.addressProvided]]
-                .map(([k, v]) => <><dt key={`k${k}`} className="text-muted-foreground">{String(k)}</dt><dd key={`v${k}`} className="break-words">{show(v)}</dd></>)}
+                .map(([k, v]) => <Fragment key={String(k)}><dt className="text-muted-foreground">{String(k)}</dt><dd className="break-words">{show(v)}</dd></Fragment>)}
             </dl>
           )}
         </Card>
