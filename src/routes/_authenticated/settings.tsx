@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Card, SectionLabel } from "@/components/ops";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -394,7 +394,10 @@ function EmergencyRules() {
           placeholder="e.g. Electrical sparks from equipment" aria-label="New emergency rule" className={`${inputCls} mt-0 min-w-0 flex-1`} />
         <button type="button" onClick={add} className={smallBtn}>+ Add rule</button>
       </div>
-      <div className="mt-3 flex justify-end"><Status s={status} /></div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <Link to="/rules-tests" className="font-mono text-[11px] text-cobalt underline-offset-2 hover:underline">Run rules engine tests →</Link>
+        <Status s={status} />
+      </div>
     </Card>
   );
 }
