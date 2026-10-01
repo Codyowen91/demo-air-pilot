@@ -21,7 +21,7 @@ export function normalizeZip(input: unknown): string | null {
   if (typeof input !== "string" && typeof input !== "number") return null;
   const s = String(input).trim();
   const m = /^(\d{5})(?:-\d{4})?$/.exec(s);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }
 
 export function checkServiceAreaCore(zips: string[], zipInput: unknown): ZipResult {
@@ -37,10 +37,10 @@ export function checkServiceAreaCore(zips: string[], zipInput: unknown): ZipResu
 export function normalizeHours(raw: unknown): DayHours[] {
   const arr = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
   return DAYS.map((day) => {
-    const h = arr.find((x) => x.day === day);
-    const valid = h && typeof h.open === "string" && typeof h.close === "string";
+    const h = arr.find((x) => x["day"] === day);
+    const valid = h && typeof h["open"] === "string" && typeof h["close"] === "string";
     // A day with no stored hours is treated as closed — never invented.
-    return valid ? { day, open: h.open as string, close: h.close as string, closed: !!h.closed } : { day, open: "", close: "", closed: true };
+    return valid ? { day, open: h["open"] as string, close: h["close"] as string, closed: !!h["closed"] } : { day, open: "", close: "", closed: true };
   });
 }
 
@@ -140,8 +140,9 @@ export type EmergencyResult =
 
 export function evaluateEmergencyCore(rules: RuleRow[], message: unknown): EmergencyResult {
   const m = matchRules(rules, "emergency", message);
-  if (!m.length) return { emergency: false, allMatches: [], reason: "No active emergency rule matched the message" };
-  return { emergency: true, rule: m[0], allMatches: m, action: m[0].action, reason: `Matched emergency rule: ${m[0].description}` };
+  const top = m[0];
+  if (!top) return { emergency: false, allMatches: [], reason: "No active emergency rule matched the message" };
+  return { emergency: true, rule: top, allMatches: m, action: top.action, reason: `Matched emergency rule: ${top.description}` };
 }
 
 export type EscalationResult =
@@ -152,15 +153,15 @@ export type EscalationResult =
 export function evaluateEscalationCore(rules: RuleRow[], message: unknown): EscalationResult {
   const e = evaluateEmergencyCore(rules, message);
   if (e.emergency) return { escalate: true, reason: e.reason, ruleId: e.rule.ruleId, priority: e.rule.priority <= 2 ? "urgent" : "high", source: "emergency" };
-  const x = matchRules(rules, "escalation", message);
-  if (x.length) return { escalate: true, reason: `Matched escalation rule: ${x[0].description}`, ruleId: x[0].ruleId, priority: "high", source: "escalation" };
+  const x = matchRules(rules, "escalation", message)[0];
+  if (x) return { escalate: true, reason: `Matched escalation rule: ${x.description}`, ruleId: x.ruleId, priority: "high", source: "escalation" };
   return { escalate: false, reason: "No configured emergency or escalation rule matched", ruleId: null, priority: "normal" };
 }
 
 // ---------- Availability ----------
 export type SlotOut = { id: string; startsAt: string; endsAt: string };
 
-export function getAvailableSlotsCore(opts: { slots: SlotRow[]; appts: ApptRow[]; hours: unknown; tz: string; businessId: string; date: string; now?: Date }) {
+export function getAvailableSlotsCore(opts: { slots: SlotRow[]; appts: ApptRow[]; hours: unknown; tz: string; businessId: string; date: string; now?: Date | undefined }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.date)) return { ok: false as const, slots: [] as SlotOut[], reason: "Requested date must be YYYY-MM-DD" };
   const now = opts.now ?? new Date();
   const active = opts.appts.filter((a) => a.status !== "Cancelled");
