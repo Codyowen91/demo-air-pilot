@@ -33,7 +33,7 @@ BEGIN
   _ref := 'A-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
   INSERT INTO public.appointments (business_id, ref_code, lead_id, service_id, slot_id, customer_name, service_label, starts_at, ends_at, status, value, source)
   VALUES (_business_id, _ref, _lead_id, _lead.service_id, _slot_id, _lead.customer_name, COALESCE(NULLIF(_service_label, ''), _lead.service_requested),
-          _slot.starts_at, _slot.ends_at, 'Confirmed', COALESCE(_lead.estimated_value, 0), 'Staff booked')
+          _slot.starts_at, _slot.ends_at, 'Confirmed', COALESCE(_lead.estimated_value, 0), 'Rules engine')
   RETURNING id INTO _appt;
   UPDATE public.availability_slots SET is_booked = true WHERE id = _slot_id;
   UPDATE public.leads SET status = 'Booked' WHERE id = _lead_id;
