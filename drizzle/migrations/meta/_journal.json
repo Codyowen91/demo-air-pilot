@@ -50,6 +50,13 @@
       "when": 1790834808581,
       "tag": "0006_staff_review",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790904709624,
+      "tag": "0007_book_slot_requires_service_address",
+      "breakpoints": true
     }
   ]
 }

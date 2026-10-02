@@ -96,8 +96,16 @@ export async function getAvailableSlots(db: Db, userId: string, businessId: stri
   return r;
 }
 
-export async function bookSlot(db: Db, userId: string, businessId: string, leadId: string, slotId: string) {
+export type BookResult = { ok: boolean; code: string; reason: string; appointmentId?: string; refCode?: string; startsAt?: string; endsAt?: string; serviceLabel?: string; address?: string };
+
+/** Books through the atomic `book_slot` DB function. A customer-provided service address is mandatory. */
+export async function bookSlot(db: Db, userId: string, businessId: string, leadId: string, slotId: string, address: string): Promise<BookResult> {
   const b = await loadBusiness(db, businessId);
+  if (typeof address !== "string" || address.trim().length < 5) {
+    const r = { ok: false, code: "address_required", reason: "A customer-provided service address is required before booking" };
+    await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, r, { type: "availability_slot", id: slotId });
+    return r;
+  }
   const [{ data: slot }, { data: lead }] = await Promise.all([
     db.from("availability_slots").select("id, business_id, starts_at, ends_at, is_booked").eq("id", slotId).maybeSingle(),
     db.from("leads").select("id, service_requested").eq("id", leadId).eq("business_id", businessId).maybeSingle(),
@@ -110,14 +118,14 @@ export async function bookSlot(db: Db, userId: string, businessId: string, leadI
       return pre;
     }
   }
-  const { data, error } = await db.rpc("book_slot", { _business_id: businessId, _lead_id: leadId, _slot_id: slotId, _service_label: lead?.service_requested ?? "" });
+  const { data, error } = await db.rpc("book_slot", { _business_id: businessId, _lead_id: leadId, _slot_id: slotId, _service_label: lead?.service_requested ?? "", _address: address.trim() });
   if (error) {
     console.error("[rules-engine] book_slot rpc error", error.code, error.message);
     const r = { ok: false, code: error.code === "23505" ? "slot_unavailable" : "error", reason: error.code === "23505" ? "Slot is already booked" : "Booking failed" };
     await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, r);
     return r;
   }
-  const r = data as { ok: boolean; code: string; reason: string; appointmentId?: string; refCode?: string };
+  const r = data as unknown as BookResult;
   if (!r.ok) await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, r);
   return r;
 }
