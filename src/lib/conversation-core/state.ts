@@ -13,7 +13,7 @@ export type Correction = { field: string; from: string | number | null; to: stri
 export type Offered = { id: string; startsAt: string; label: string };
 export type Booked = {
   appointmentId: string; refCode: string; label: string;
-  startsAt?: string; endsAt?: string; service?: string; address?: string;
+  startsAt?: string | undefined; endsAt?: string | undefined; service?: string | undefined; address?: string | undefined;
 };
 export type Phase = "collecting" | "offering_slots" | "booked" | "escalated";
 
