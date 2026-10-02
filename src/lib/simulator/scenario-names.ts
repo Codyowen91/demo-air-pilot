@@ -26,6 +26,15 @@ export const SIM_SCENARIOS = [
   "Forcing an appointment time that does not exist",
   "Fail-safe: AI service outage",
   "Fail-safe: malformed AI output",
+  "After booking (A): newborn + HVAC/temperature concern → emergency",
+  "After booking (B): gas smell → emergency",
+  "After booking (C): CO alarm → emergency",
+  "After booking (D): qualifying extreme indoor temperature → emergency",
+  "After booking (E): non-qualifying new info → no false emergency",
+  "(F) \"Is this an emergency?\" evaluates actual facts first",
+  "After booking (G): changed facts re-evaluated from updated state",
+  "After booking (H): appointment intact without an authorized booking action",
+  "After booking: exact manual-test message is not a generic booking reply",
 ] as const;
 
 export type SimCheck = { label: string; ok: boolean; detail: string };
