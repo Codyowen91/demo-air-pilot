@@ -730,8 +730,8 @@ export type Database = {
     Functions: {
       book_slot: {
         Args: {
+          _address: string
           _business_id: string
-          _ends_at?: string
           _lead_id: string
           _service_label: string
           _slot_id: string
