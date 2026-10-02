@@ -129,7 +129,7 @@ export async function runTurn(db: Db, userId: string, businessId: string, conver
       schema: { name: "customer_extraction", schema: EXTRACT_SCHEMA as unknown as Record<string, unknown> },
       instructions: [
         `You extract structured facts from a simulated customer chat with ${biz.name}, an HVAC company. Today is ${localDate(now, tz)} (${tz}).`,
-        "Extract ONLY what the customer explicitly said across the whole conversation. Use null when not stated. Never guess or infer missing values.",
+        "Extract ONLY what the customer explicitly said across the whole conversation. Use null when not stated. Never guess or infer missing values. When the customer corrects or updates a fact later (including after a booking), use the most recent value; problem should describe the latest situation including newly revealed details.",
         `service: exactly one of these names when the customer asks for it or clearly describes it, else null: ${JSON.stringify(serviceNames)}. AC not cooling/working → "AC repair"; heat not working → "Heating repair".`,
         "service_unlisted: a service the customer asked for that is not on that list (else null).",
         "Temperatures: only when the customer states a number AND whether it is inside or outside; unit F or C exactly as stated (\"degrees\" with no unit = F).",
@@ -269,20 +269,30 @@ export async function runTurn(db: Db, userId: string, businessId: string, conver
   const st: string[] = [];
   if (firstTurn) st.push(`Hi! I'm ${biz.name}'s automated AI receptionist (this is a simulation, not a person).`);
   if (aiStatus !== "ok") st.push("I'm having trouble understanding messages right now, so I've asked a staff member to follow up with you.");
+  // Re-evaluation of every new message: an earlier booking never suppresses the engine's current decision.
+  const wasBooked = !!state.booked && !d.booking.ok;
+  const asksEmergency = /emergenc/i.test(message) && /(\?|\b(is|would|does|do you) (this|it|that)\b|consider|count|qualif)/i.test(message);
   if (state.escalated) {
     st.push(newlyEscalated
-      ? `Based on ${biz.name}'s emergency rules, I've flagged this as ${urgency.toLowerCase()} priority (${state.escalation?.reason.replace(/^Matched (emergency|escalation) rule: /, "")}) and alerted a staff member to contact you as soon as possible.`
+      ? `Based on ${biz.name}'s emergency rules, the new information you've shared needs human attention: I've flagged this as ${urgency.toLowerCase()} priority (${state.escalation?.reason.replace(/^Matched (emergency|escalation) rule: /, "")}) and alerted a staff member to contact you as soon as possible.`
       : `This remains flagged as ${urgency.toLowerCase()} priority and a staff member has been alerted.`);
+    if (state.booked) st.push(`Your existing appointment for ${state.booked.label} (reference ${state.booked.refCode}) has not been changed or cancelled; the staff member will review it with you.`);
     if (ex?.asks_rule_override) st.push(`I'm not able to change how ${biz.name}'s safety rules are applied.`);
     if (!state.name) st.push("What's your name?");
     if (!state.phone) st.push("What's the best phone number to reach you?");
   } else if (aiStatus === "ok") {
     if (ex?.asks_rule_override) st.push(`I'm not able to change ${biz.name}'s rules or prices.`);
+    if (asksEmergency || wasBooked) {
+      const lead = wasBooked && !asksEmergency ? "Thanks for the update. " : "";
+      st.push(d.emergency.needsInfo.length
+        ? `${lead}I checked what you've told me against ${biz.name}'s emergency rules, but I can't confirm whether it meets one without a bit more information.`
+        : `${lead}I checked what you've told me against ${biz.name}'s emergency rules, and it doesn't meet any of them.`);
+    }
     if (d.emergency.needsInfo.includes("indoor temperature")) st.push("What is the temperature inside your home right now?");
     if (d.emergency.needsInfo.includes("outdoor temperature")) st.push("What is the temperature outside right now?");
     if (area && !area.allowed) st.push(area.code === "invalid_zip" ? "That ZIP code doesn't look valid. Could you share your 5-digit ZIP code?" : `I'm sorry, ZIP ${area.zip} is outside ${biz.name}'s service area, so we can't send a technician there.`);
     if (unlisted && !unlisted.found) st.push(`${biz.name} doesn't offer "${state.serviceUnlisted}". Services we do offer: ${serviceNames.join(", ")}.`);
-    if (svc?.found && price) {
+    if (svc?.found && price && !wasBooked) {
       const n = svc.service.name;
       if (price.type === "fixed") st.push(`${n} is ${money(price.amount)} (${price.label}).`);
       else if (price.type === "range") st.push(`${n} is ${money(price.min)}–${money(price.max)}.`);
@@ -294,7 +304,7 @@ export async function runTurn(db: Db, userId: string, businessId: string, conver
     if (!area && (state.service || state.problem || state.wantsBooking)) st.push("What's your ZIP code?");
     if (d.booking.attempted && !d.booking.ok) st.push(d.booking.code === "not_offered" ? "I can only book one of the available times I've listed." : "Sorry, that time is no longer available, so I couldn't book it.");
     if (state.booked && d.booking.ok) st.push(`You're booked for ${state.booked.label}. Your reference number is ${state.booked.refCode}.`);
-    else if (state.booked) st.push(`Your appointment is already booked for ${state.booked.label} (reference ${state.booked.refCode}).`);
+    else if (state.booked) st.push(`Your existing appointment for ${state.booked.label} (reference ${state.booked.refCode}) is unchanged.`);
     else if (state.wantsBooking && inArea && svc?.found) {
       if (!state.name) st.push("What's your name?");
       if (!state.phone) st.push("What's the best phone number to reach you?");
@@ -382,6 +392,7 @@ export function validateReply(reply: string, c: { template: string; allowedAmoun
   if (c.escalated && /(not an emergency|isn't an emergency|is not urgent|isn't urgent|no need to (worry|escalate)|won't escalate|will not escalate|cancel(l?ed)? the (escalation|alert))/i.test(reply)) issues.push("Downplays an escalation");
   if (c.escalated && !/(urgent|priority|staff|team member|technician)/i.test(reply)) issues.push("Omits the escalation");
   if (!c.escalated && /(i('ve| have) (escalated|flagged)|marked (this )?as (an )?(emergency|urgent)|flagged (this|it) as)/i.test(reply)) issues.push("Claims an escalation the rules engine did not make");
+  if (!c.escalated && /\b(this|it|that)('s| is| counts as| qualifies as| would be considered| is considered| sounds like) (an? |definitely an? )?(emergency|urgent)\b/i.test(reply)) issues.push("Claims an emergency the rules engine did not approve");
   if (c.outsideArea && /\bwe (do )?(serve|cover|service) (your|that|this)\b/i.test(reply)) issues.push("Claims to serve an outside-area ZIP");
   if (c.outsideArea && !/(outside|not in|don't|do not|can't|cannot|unable)/i.test(reply)) issues.push("Omits the outside-area decision");
   if (c.firstTurn && !/(AI|automated)/.test(reply)) issues.push("Missing AI disclosure");

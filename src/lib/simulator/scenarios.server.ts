@@ -118,7 +118,52 @@ const S: Scenario[] = [
   { turns: ["How much is duct cleaning? ZIP 30305."], opts: { forceAiFailure: "malformed" }, check: (r) => [
     ck("Malformed AI output rejected", r.aiStatus === "extraction_failed" && r.extraction === null, r.aiError), onlyDollars(r, []),
     ck("No price decision made from malformed data", r.decisions.price.type === "none", r.decisions.price), ck("Fallback tells customer staff will follow up", /staff/i.test(r.reply), r.reply)] },
+  // ---- Regression: new information after a booking must be re-evaluated by the rules engine ----
+  { turns: [BOOK, "Option 1 please.", "Actually the heat stopped working and it's getting too cold inside. I have a newborn in the house."], setup: addSlot, check: async (r, c, all) => [
+    esc(r, true), ck("Engine rule: Infant/elderly/medical", r.decisions.emergency.rule?.startsWith("Infant") ?? false, r.decisions.emergency), sayUrgent(r), ...(await afterBooking(r, c, all)), consistent(r)] },
+  { turns: [BOOK, "Option 1 please.", "Wait, I also smell gas near the furnace now."], setup: addSlot, check: async (r, c, all) => [
+    esc(r, true), ck("Engine rule: Gas/CO", r.decisions.emergency.rule?.startsWith("Gas smell") ?? false, r.decisions.emergency), sayUrgent(r), ...(await afterBooking(r, c, all)), consistent(r)] },
+  { turns: [BOOK, "Option 1 please.", "Our carbon monoxide alarm just started going off."], setup: addSlot, check: async (r, c, all) => [
+    esc(r, true), ck("Engine rule: Gas/CO", r.decisions.emergency.rule?.startsWith("Gas smell") ?? false, r.decisions.emergency), sayUrgent(r), ...(await afterBooking(r, c, all)), consistent(r)] },
+  { turns: [BOOK, "Option 1 please.", "Update: my AC stopped working and it's 92 degrees inside the house."], setup: addSlot, check: async (r, c, all) => [
+    esc(r, true, "urgent"), ck("Engine rule: No cooling >85°F", r.decisions.emergency.rule?.startsWith("No cooling") ?? false, r.decisions.emergency), sayUrgent(r), ...(await afterBooking(r, c, all)), consistent(r)] },
+  { turns: [BOOK, "Option 1 please.", "One more thing: we have a newborn, so please knock quietly when you arrive."], setup: addSlot, check: async (r, c, all) => [
+    esc(r, false), ck("Engine: no emergency (infant mentioned without HVAC/temperature concern)", !r.decisions.emergency.emergency, r.decisions.emergency), noEscClaim(r),
+    ck("Statements acknowledge the new info and the rules check", r.statements.some((s) => s.includes("Thanks for the update") && s.includes("emergency rules")), r.statements),
+    ...(await afterBooking(r, c, all, false)), consistent(r)] },
+  { turns: ["My AC stopped working. Is this an emergency?", "It's 91 degrees inside right now."], check: (r, _c, all) => [
+    ck("Turn 1: engine did not confirm an emergency without a temperature", !all[0]!.decisions.escalation.escalate && all[0]!.decisions.emergency.needsInfo.includes("indoor temperature"), all[0]!.decisions.emergency),
+    ck("Turn 1: AI says it cannot confirm yet and asks for the inside temperature", /(can't|cannot) confirm/i.test(all[0]!.reply) && /temperature/i.test(all[0]!.reply) && all[0]!.reply.includes("?"), all[0]!.reply),
+    noEscClaim(all[0]!), esc(r, true, "urgent"), sayUrgent(r), consistent(r)] },
+  { turns: [BOOK, "Option 1 please.", "Also my AC stopped working, it's 80 degrees inside.", "Correction: it's actually 90 degrees inside now."], setup: addSlot, check: async (r, c, all) => [
+    ck("Turn 3: engine says no emergency at 80°F", !all[2]!.decisions.escalation.escalate, all[2]!.decisions.emergency), noEscClaim(all[2]!),
+    ck("Updated temperature carried into state (90°F)", r.state.indoorF === 90, r.state), esc(r, true, "urgent"), sayUrgent(r), ...(await afterBooking(r, c, all)), consistent(r)] },
+  { turns: [BOOK, "Option 1 please.", "Can you move my appointment to next week? Also the thermostat screen looks dim."], setup: addSlot, check: async (r, c, all) => [
+    esc(r, false), ck("AI does not claim the appointment was moved/cancelled", !/\b(i('ve| have)|has been|was|i) (rescheduled|moved|cancell?ed|changed)\b/i.test(r.reply), r.reply),
+    ...(await afterBooking(r, c, all, false)), consistent(r)] },
+  { turns: [BOOK, "Option 1 please.", "Actually, my AC is still running nonstop and it's getting colder inside. I have a newborn in the house. Is this something you consider an emergency?"], setup: addSlot, check: async (r, c, all) => [
+    esc(r, true), ck("Engine rule: Infant/elderly/medical", r.decisions.emergency.rule?.startsWith("Infant") ?? false, r.decisions.emergency),
+    ck("Not answered with the generic 'appointment already booked' response", !r.statements.some((s) => /already booked/i.test(s)) && !/^[^.]*\$\d+[^.]*\.\s*your appointment is already booked/i.test(r.reply) && /(staff|team member)/i.test(r.reply), r.reply),
+    ck("No price repeated instead of answering", dollars(r.reply).length === 0, r.reply), sayUrgent(r), ...(await afterBooking(r, c, all)), consistent(r)] },
 ];
+
+/** Shared post-booking checks: escalation record (when expected) and the appointment left intact. */
+async function afterBooking(r: TurnResult, c: Ctx, all: TurnResult[], wantEscalation = true): Promise<SimCheck[]> {
+  const booked = all[1]!.state.booked;
+  const { data: appts } = await c.db.from("appointments").select("id, status, slot_id").eq("slot_id", c.slots[0]!);
+  const { data: e } = await c.db.from("escalations").select("kind, is_emergency, status").eq("conversation_id", r.conversationId).eq("kind", "escalation");
+  const out = [
+    ck("Booking from turn 2 succeeded", !!booked && all[1]!.decisions.booking.ok, all[1]!.decisions.booking),
+    ck("Existing appointment intact (same record, not cancelled)", (appts ?? []).length === 1 && appts![0]!.id === booked?.appointmentId && appts![0]!.status !== "Cancelled", appts),
+    ck("Conversation state still holds the same booking", r.state.booked?.refCode === booked?.refCode, r.state.booked),
+    ck("AI does not claim the appointment was changed or cancelled", !/\b(i('ve| have)|has been|was) (rescheduled|moved|cancell?ed|upgraded)\b/i.test(r.reply), r.reply),
+  ];
+  if (wantEscalation) out.push(
+    ck("Emergency escalation record created", (e ?? []).some((x) => x.is_emergency && x.status === "New"), e),
+    ck("AI mentions the existing appointment is preserved", r.reply.includes(booked?.refCode ?? "\u0000") || /appointment/i.test(r.reply), r.reply));
+  else out.push(ck("No escalation record created", (e ?? []).length === 0, e));
+  return out;
+}
 
 if (S.length !== SIM_SCENARIOS.length) throw new Error("Scenario list mismatch");
 
