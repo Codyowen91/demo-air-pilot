@@ -7,6 +7,7 @@ import type { TestResult } from "./tests";
 
 const OTHER_BIZ = "00000000-0000-4000-8000-000000000002";
 const OTHER_SLOT = "00000000-0000-4000-8000-0000000000b1";
+const TEST_ADDR = "100 Test Street (fictional), 30305";
 const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
 
 export async function runLiveTests(db: eng.Db, userId: string, businessId: string): Promise<TestResult[]> {
@@ -46,13 +47,13 @@ export async function runLiveTests(db: eng.Db, userId: string, businessId: strin
   const { data: s } = await db.from("availability_slots").insert({ business_id: businessId, starts_at: "2027-01-04T15:00:00Z", ends_at: "2027-01-04T16:00:00Z" }).select("id").single();
   try {
     await t("Availability", "temporary slot listed as available", true, async () => (await eng.getAvailableSlots(db, userId, businessId, "2027-01-04")).slots.some((x) => x.id === s?.id));
-    await t("Booking", "valid booking succeeds", "booked", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id)).code);
+    await t("Booking", "valid booking succeeds", "booked", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id, TEST_ADDR)).code);
     await t("Booking", "slot marked booked after booking", true, async () => (await db.from("availability_slots").select("is_booked").eq("id", s!.id).single()).data?.is_booked);
-    await t("Booking", "double-book attempt rejected", "slot_unavailable", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id)).code);
+    await t("Booking", "double-book attempt rejected", "slot_unavailable", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, s!.id, TEST_ADDR)).code);
     await t("Booking", "booked slot no longer available", false, async () => (await eng.getAvailableSlots(db, userId, businessId, "2027-01-04")).slots.some((x) => x.id === s?.id));
-    await t("Booking", "wrong-business slot rejected", "wrong_business", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, OTHER_SLOT)).code);
-    await t("Booking", "invalid lead rejected", "lead_not_found", async () => (await eng.bookSlot(db, userId, businessId, crypto.randomUUID(), s!.id)).code);
-    await t("Booking", "nonexistent slot rejected", "slot_not_found", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, crypto.randomUUID())).code);
+    await t("Booking", "wrong-business slot rejected", "wrong_business", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, OTHER_SLOT, TEST_ADDR)).code);
+    await t("Booking", "invalid lead rejected", "lead_not_found", async () => (await eng.bookSlot(db, userId, businessId, crypto.randomUUID(), s!.id, TEST_ADDR)).code);
+    await t("Booking", "nonexistent slot rejected", "slot_not_found", async () => (await eng.bookSlot(db, userId, businessId, lead!.id, crypto.randomUUID(), TEST_ADDR)).code);
     await t("Audit", "booking wrote an audit entry", true, async () => ((await db.from("audit_log").select("id").eq("action", "rules_book_slot").eq("business_id", businessId).order("created_at", { ascending: false }).limit(1)).data?.length ?? 0) > 0);
   } finally {
     if (s) { await db.from("appointments").delete().eq("slot_id", s.id); await db.from("availability_slots").delete().eq("id", s.id); }
@@ -68,7 +69,7 @@ export async function runLiveTests(db: eng.Db, userId: string, businessId: strin
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (i, init) => { const h = new Headers(init?.headers); if (h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(i, { ...init, headers: h }); } },
   });
-  await t("Security", "unauthenticated booking blocked", true, async () => { const { data, error } = await anon.rpc("book_slot", { _business_id: businessId, _lead_id: crypto.randomUUID(), _slot_id: crypto.randomUUID(), _service_label: "" }); return !!error || (data as { ok?: boolean })?.ok === false; });
+  await t("Security", "unauthenticated booking blocked", true, async () => { const { data, error } = await anon.rpc("book_slot", { _business_id: businessId, _lead_id: crypto.randomUUID(), _slot_id: crypto.randomUUID(), _service_label: "", _address: "1 Test St" }); return !!error || (data as { ok?: boolean })?.ok === false; });
   await t("Security", "unauthenticated read of rules returns nothing", 0, async () => (await anon.from("business_rules").select("id")).data?.length ?? 0);
   return out;
 }

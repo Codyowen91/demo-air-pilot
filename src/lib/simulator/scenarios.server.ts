@@ -98,7 +98,7 @@ const S: Scenario[] = [
       c.leads.push(data!.id);
     },
     // Another customer grabs the offered slot between the offer and the selection.
-    between: async (c, turn) => { if (turn === 0) await eng.bookSlot(c.db, c.userId, c.businessId, c.leads[0]!, c.slots[0]!); },
+    between: async (c, turn) => { if (turn === 0) await eng.bookSlot(c.db, c.userId, c.businessId, c.leads[0]!, c.slots[0]!, "200 Other Road (fictional), 30305"); },
     check: async (r, c) => {
       const { data: appts } = await c.db.from("appointments").select("id").eq("slot_id", c.slots[0]!);
       return [ck("Engine rejected double booking", !r.decisions.booking.ok && r.decisions.booking.code === "slot_unavailable", r.decisions.booking),

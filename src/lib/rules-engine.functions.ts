@@ -30,8 +30,8 @@ export const evaluateEscalation = createServerFn({ method: "POST" }).middleware(
 export const getAvailableSlots = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => biz.extend({ date: z.string().max(20) }).parse(d)).handler(({ data, context }) =>
   eng.getAvailableSlots(context.supabase, context.userId, data.businessId, data.date));
 
-export const bookSlot = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => biz.extend({ leadId: z.string().uuid(), slotId: z.string().uuid() }).parse(d)).handler(({ data, context }) =>
-  eng.bookSlot(context.supabase, context.userId, data.businessId, data.leadId, data.slotId));
+export const bookSlot = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => biz.extend({ leadId: z.string().uuid(), slotId: z.string().uuid(), address: z.string().max(300) }).parse(d)).handler(({ data, context }) =>
+  eng.bookSlot(context.supabase, context.userId, data.businessId, data.leadId, data.slotId, data.address));
 
 export const runRulesTestSuite = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => biz.parse(d)).handler(async ({ data, context }) => {
   const unit = runUnitTests();
