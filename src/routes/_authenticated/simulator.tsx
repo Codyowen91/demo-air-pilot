@@ -165,7 +165,10 @@ function SimulatorPage() {
             <SectionLabel>Lead information</SectionLabel>
             <Row k="Name" v={state?.name} />
             <Row k="Phone" v={state?.phone} />
-            <Row k="Address" v={state?.addressProvided ? "Provided (not stored)" : null} />
+            <Row k="Address" v={state?.address && state.addressConfirmed ? `${state.address} (customer-provided, confirmed)` : state?.address ? "Unconfirmed — not used for booking" : null} />
+            {state?.booked?.address && <Row k="Booked address" v={state.booked.address} tone="text-emerald" />}
+            {d?.booking.code === "address_required" && <Row k="Booking" v="Blocked — service address needed" tone="text-tomato" />}
+            {(state?.corrections?.length ?? 0) > 0 && <Row k="Corrected" v={state!.corrections.map((x) => x.field).join(", ")} />}
             <Row k="ZIP" v={state?.zip} />
             <Row k="Problem" v={state?.problem} />
             <Row k="Service" v={state?.service ?? state?.serviceUnlisted} />

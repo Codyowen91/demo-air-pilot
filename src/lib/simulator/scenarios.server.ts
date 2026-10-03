@@ -28,7 +28,7 @@ const addSlot = async (c: Ctx) => {
   if (error) throw new Error(error.message);
   c.slots.push(data.id);
 };
-const BOOK = `Hi, I'm Test Customer (fictional), phone 404-555-0199, ZIP 30305. I'd like to book an AC tune-up on January 5, 2027.`;
+const BOOK = `Hi, I'm Test Customer (fictional), phone 404-555-0199, ZIP 30305, service address 123 Demo Avenue, Atlanta, GA 30305. I'd like to book an AC tune-up on January 5, 2027.`;
 
 const S: Scenario[] = [
   { turns: ["Hi, I'd like to get an AC tune-up. I'm in ZIP 30305."], check: (r) => [
