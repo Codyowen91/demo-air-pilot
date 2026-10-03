@@ -15,3 +15,11 @@ export const runSimScenario = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ businessId: z.string().uuid(), index: z.number().int().min(0).max(100) }).parse(d))
   .handler(({ data, context }) => runScenario(context.supabase, context.userId, data.businessId, data.index));
+
+export const runHardeningSuite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ businessId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { runHardeningTests } = await import("./conversation-core/hardening-tests.server");
+    return runHardeningTests(context.supabase, context.userId, data.businessId);
+  });
