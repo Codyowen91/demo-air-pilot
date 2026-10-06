@@ -274,13 +274,13 @@ async function cleanup(c: Ctx) {
 
 export async function runHardeningTests(db: Db, userId: string, businessId: string): Promise<Suite> {
   const results: TestResult[] = [];
-  for (const t of TESTS) {
+  for (const t of [...TESTS, ...BOOKING_TESTS]) {
     const c: Ctx = { db, userId, businessId, slots: [], leads: [], convs: [] };
     let checks: Ck[] = [];
     try { checks = await t.run(c); } catch (e) { checks = [ck("threw", false, (e as Error).message)]; }
     finally { await cleanup(c); }
     const bad = checks.filter((x) => !x.ok);
-    results.push({ category: "Conversation Core A–R", name: t.name, passed: checks.length > 0 && bad.length === 0, expected: checks.map((x) => x.label).join(" · "), actual: bad.length ? bad.map((x) => `✗ ${x.label}: ${x.detail}`).join(" | ") : "all checks passed" });
+    results.push({ category: TESTS.includes(t) ? "Conversation Core A–R" : "Direct booking protections", name: t.name, passed: checks.length > 0 && bad.length === 0, expected: checks.map((x) => x.label).join(" · "), actual: bad.length ? bad.map((x) => `✗ ${x.label}: ${x.detail}`).join(" | ") : "all checks passed" });
   }
   return summarize(results);
 }
