@@ -236,7 +236,7 @@ export const BOOKING_TESTS: T[] = [
   { name: "S. Service required (server + DB booking path)", run: async (c) => {
     const slot = await addSlot(c);
     const l = await addLead(c, "No Service Lead (fictional)");
-    await c.db.from("leads").update({ service_requested: null }).eq("id", l);
+    await c.db.from("leads").update({ service_requested: "" }).eq("id", l);
     const viaEngine = await eng.bookSlot(c.db, c.userId, c.businessId, l, slot, ADDR);
     const viaDb = await c.db.rpc("book_slot", { _business_id: c.businessId, _lead_id: l, _slot_id: slot, _service_label: "", _address: ADDR });
     const dbRes = viaDb.data as { ok?: boolean } | null;
