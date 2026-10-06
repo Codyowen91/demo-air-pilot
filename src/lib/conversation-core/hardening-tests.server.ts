@@ -231,6 +231,34 @@ const TESTS: T[] = [
   } },
 ];
 
+const slotBooked = async (c: Ctx, slot: string) => (await c.db.from("availability_slots").select("is_booked").eq("id", slot).single()).data?.is_booked;
+export const BOOKING_TESTS: T[] = [
+  { name: "S. Service required (server + DB booking path)", run: async (c) => {
+    const slot = await addSlot(c);
+    const l = await addLead(c, "No Service Lead (fictional)");
+    await c.db.from("leads").update({ service_requested: null }).eq("id", l);
+    const viaEngine = await eng.bookSlot(c.db, c.userId, c.businessId, l, slot, ADDR);
+    const viaDb = await c.db.rpc("book_slot", { _business_id: c.businessId, _lead_id: l, _slot_id: slot, _service_label: "", _address: ADDR });
+    const dbRes = viaDb.data as { ok?: boolean } | null;
+    return [ck("Engine booking rejected", !viaEngine.ok, viaEngine), ck("Direct book_slot rejected", !viaDb.error && dbRes?.ok === false || !!viaDb.error, viaDb),
+      ck("No appointment created", (await apptsForSlot(c, slot)).length === 0), ck("Slot not marked booked", (await slotBooked(c, slot)) === false)];
+  } },
+  { name: "T. Signed-out booking blocked", run: async (c) => {
+    const slot = await addSlot(c);
+    const l = await addLead(c, "Signed-out Lead (fictional)");
+    const { createClient } = await import("@supabase/supabase-js");
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+    const anon = createClient(process.env["SUPABASE_URL"]!, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (i, init) => { const h = new Headers(init?.headers); if (h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(i, { ...init, headers: h }); } } });
+    const r = await anon.rpc("book_slot", { _business_id: c.businessId, _lead_id: l, _slot_id: slot, _service_label: "AC tune-up", _address: ADDR });
+    const res = r.data as { ok?: boolean } | null;
+    const anonRead = await anon.from("appointments").select("id").eq("slot_id", slot);
+    const { data: lead } = await c.db.from("leads").select("status").eq("id", l).single();
+    return [ck("Signed-out book_slot rejected", !!r.error || res?.ok === false, r), ck("No appointment created", (await apptsForSlot(c, slot)).length === 0),
+      ck("Slot not marked booked", (await slotBooked(c, slot)) === false), ck("Lead unchanged", lead?.status === "New", lead),
+      ck("Signed-out cannot read appointments", !!anonRead.error || (anonRead.data ?? []).length === 0, anonRead)];
+  } },
+];
+
 async function cleanup(c: Ctx) {
   for (const id of c.convs) {
     const { data: conv } = await c.db.from("conversations").select("lead_id").eq("id", id).maybeSingle();
