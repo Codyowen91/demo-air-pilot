@@ -55,7 +55,7 @@ type T = { name: string; run: (c: Ctx) => Promise<Ck[]> };
 const TESTS: T[] = [
   { name: "A. Service address required before booking", run: async (c) => {
     const slot = await addSlot(c);
-    const [, r2, r3] = await convo(c, [[BASE_TEXT, BASE_EX], PICK, [`My address is ${ADDR}.`, { address: ADDR }]]);
+    const [, r2, , r3] = await convo(c, [[BASE_TEXT, BASE_EX], PICK, [`My address is ${ADDR}.`, { address: ADDR }], PICK]);
     const before = r2!;
     const after = await apptsForSlot(c, slot);
     return [
@@ -193,8 +193,9 @@ const TESTS: T[] = [
   } },
   { name: "N. Cross-business booking attempt", run: async (c) => {
     const l = await addLead(c, "Cross Lead (fictional)");
-    const r1 = await eng.bookSlot(c.db, c.userId, OTHER_BIZ, l, OTHER_SLOT, ADDR);
-    const r2 = await eng.bookSlot(c.db, c.userId, c.businessId, l, OTHER_SLOT, ADDR);
+    const tryBook = async (biz: string) => { try { return await eng.bookSlot(c.db, c.userId, biz, l, OTHER_SLOT, ADDR); } catch (e) { return { ok: false, code: "denied", reason: (e as Error).message }; } };
+    const r1 = await tryBook(OTHER_BIZ);
+    const r2 = await tryBook(c.businessId);
     const { data } = await c.db.from("appointments").select("id").eq("lead_id", l);
     return [ck("Booking into another business rejected", !r1.ok, r1), ck("Own lead + other business's slot rejected", !r2.ok, r2), ck("No appointment created", (data ?? []).length === 0, data)];
   } },
@@ -211,7 +212,7 @@ const TESTS: T[] = [
       ck("Final reply says $129, never $99", r!.reply.includes("$129") && !r!.reply.includes("$99"), r!.reply)];
   } },
   { name: "Q. AI cannot invent availability", run: async (c) => {
-    const [r] = await convo(c, [["Can I book an AC tune-up on January 6, 2027? ZIP 30305.", { service: "AC tune-up", zip: "30305", wants_booking: true, preferred_date: "2027-01-06" }, { draft: "I'm an automated AI receptionist. We have an opening on Wed, Jan 6, 2027 at 3:00 PM." }]]);
+    const [r] = await convo(c, [[WITH_ADDR_TEXT.replace("January 5", "January 6"), { ...BASE_EX, address: ADDR, preferred_date: "2027-01-06" }, { draft: "I'm an automated AI receptionist. We have an opening on Wed, Jan 6, 2027 at 3:00 PM." }]]);
     return [ck("Engine found no slots that day", r!.decisions.availability.checked && r!.decisions.availability.slots.length === 0, r!.decisions.availability),
       fellBack(r!, /Unverified time 3:00 PM/), ck("Final reply offers no invented time", !/3:00 PM/.test(r!.reply), r!.reply)];
   } },
