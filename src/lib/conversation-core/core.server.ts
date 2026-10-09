@@ -4,7 +4,7 @@
 // The AI never decides service area, price, emergency, escalation, hours, availability or booking.
 import type { Json } from "@/integrations/supabase/types";
 import * as eng from "../rules-engine/engine.server";
-import { callAi, AiError, SIM_MODEL } from "../simulator/ai.server";
+import { callAi, AiError, SIM_MODEL, type AiCallOpts } from "../simulator/ai.server";
 import {
   extractionZ, loadState, mergeExtraction, missingForBooking, verifyNumber,
   type Channel, type ConvState, type Extraction, type Offered,
@@ -28,7 +28,15 @@ export type TurnResult = {
   aiError: string | null; validation: { ok: boolean; issues: string[]; usedFallback: boolean }; model: string;
 };
 /** Server-side-only options. `extraction`/`draft` are deterministic test seams; no client path can set them. */
-export type TurnOpts = { now?: Date; forceAiFailure?: "error" | "malformed"; extraction?: Extraction; draft?: string; skipPhrasing?: boolean };
+export type TurnOpts = {
+  now?: Date; forceAiFailure?: "error" | "malformed"; extraction?: Extraction; draft?: string; skipPhrasing?: boolean;
+  /** Test seams (server-only): mocked AI transport, a hook awaited while the turn holds the conversation claim, and a forced mid-turn failure. */
+  ai?: AiCallOpts; onClaimed?: () => Promise<void>; failAfterClaim?: boolean; failEscalationWrite?: boolean; failFollowUpWrite?: boolean;
+};
+export class ConversationBusyError extends Error {
+  constructor() { super("This conversation is already processing another message. Your message was not saved; please wait a moment and send it again."); }
+}
+export const CLAIM_TTL_MS = 60_000;
 export type InboundMessage = { channel: Channel; businessId: string; conversationId: string | null; text: string };
 
 const nul = (t: string) => ({ type: [t, "null"] });
@@ -78,24 +86,44 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
   // 1. Conversation + canonical state
   let convId = msg.conversationId;
   let state: ConvState;
-  let storedVersion: number | null = null;
+  let storedVersion: number;
+  let claimedRaw: Record<string, unknown>;
+  const claimAt = new Date().toISOString();
+  // Claim the conversation BEFORE any side effect (message, lead, booking, escalation). The claim is an
+  // atomic compare-and-set on the stored state version plus a short-lived processing marker, so a
+  // concurrent turn on the same prior state is rejected before it writes anything.
   if (convId) {
     const { data: c, error } = await db.from("conversations").select("id, sim_state, is_simulation, channel").eq("id", convId).eq("business_id", businessId).maybeSingle();
     if (error) throw new Error(error.message);
     if (!c || !c.is_simulation) throw new Error("Simulator conversation not found");
-    const raw = c.sim_state as Record<string, unknown> | null;
-    storedVersion = raw && typeof raw["version"] === "number" ? (raw["version"] as number) : null;
-    state = loadState(raw, channel);
+    const { processing, ...raw } = (c.sim_state as Record<string, unknown> | null) ?? {};
+    const p = processing as { at?: string } | null | undefined;
+    if (p?.at && Date.now() - Date.parse(p.at) < CLAIM_TTL_MS) throw new ConversationBusyError();
+    const hasV = typeof raw["version"] === "number";
+    const v = hasV ? (raw["version"] as number) : 0;
+    let q = db.from("conversations").update({ sim_state: { ...raw, version: v + 1, processing: { at: claimAt } } as unknown as Json }).eq("id", convId).eq("business_id", businessId);
+    q = hasV ? q.filter("sim_state->>version", "eq", String(v)) : q.filter("sim_state->version", "is", null);
+    const { data: cl, error: cErr } = await q.select("id");
+    if (cErr) throw new Error(cErr.message);
+    if (!cl?.length) throw new ConversationBusyError();
+    storedVersion = v + 1;
+    claimedRaw = { ...raw, version: storedVersion };
+    state = loadState(claimedRaw, channel);
   } else {
-    state = loadState({ version: 0 }, channel);
-    storedVersion = 0;
+    storedVersion = 1;
+    claimedRaw = { version: 1, channel };
+    state = loadState(claimedRaw, channel);
     const { data: c, error } = await db.from("conversations").insert({
       business_id: businessId, channel: "AI simulator", customer_name: "Simulated customer", ref_code: `C-SIM-${rand()}`,
-      outcome: "In progress", is_simulation: true, summary: "AI receptionist simulation", sim_state: { version: 0, channel } as unknown as Json,
+      outcome: "In progress", is_simulation: true, summary: "AI receptionist simulation", sim_state: { version: 1, channel, processing: { at: claimAt } } as unknown as Json,
     }).select("id").single();
     if (error) throw new Error(error.message);
     convId = c.id;
   }
+  const contact = biz.phone ? `call ${biz.name} directly at ${biz.phone}` : `contact ${biz.name} directly by phone`;
+  try {
+  if (opts.onClaimed) await opts.onClaimed();
+  if (opts.failAfterClaim) throw new Error("Simulated mid-turn failure (test)");
   const firstTurn = state.turns === 0;
   state.turns += 1;
   const correctionsBefore = state.corrections.length;
@@ -119,6 +147,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     if (opts.forceAiFailure === "malformed") raw = "{\"name\": 42, \"zip\": [";
     else if (opts.extraction) raw = JSON.stringify(opts.extraction);
     else raw = await callAi({
+      ...opts.ai,
       schema: { name: "customer_extraction", schema: EXTRACT_SCHEMA as unknown as Record<string, unknown> },
       instructions: [
         `You extract structured facts from a customer chat with ${biz.name}, an HVAC company. Today is ${localDate(now, tz)} (${tz}).`,
@@ -139,7 +168,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     ex = parsed.data;
   } catch (e) {
     aiStatus = "extraction_failed";
-    aiError = e instanceof SyntaxError ? "AI returned malformed extraction" : (e as Error).message;
+    aiError = e instanceof SyntaxError ? "AI returned malformed extraction" : e instanceof AiError ? `${e.kind}: ${e.message}` : (e as Error).message;
     console.error("[conversation-core] extraction failed", aiError);
   }
 
@@ -267,17 +296,33 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
       decision: { emergency: d.emergency, escalation: d.escalation, serviceArea: d.serviceArea, hours: d.hours, service: d.service, decidedAt: at } as unknown as Json,
       collected: collectedSnapshot(state) as unknown as Json,
     }).select("id").single();
-    if (error) { escalationWriteFailed = true; console.error("[conversation-core] escalation insert failed", error.message); }
-    else { state.escalationId = e.id; state.escalationIds = [...(state.escalationIds ?? []), e.id]; }
+    if (error || opts.failEscalationWrite) { escalationWriteFailed = true; console.error("[conversation-core] escalation insert failed", error.message); }
+    else if (e) { state.escalationId = e.id; state.escalationIds = [...(state.escalationIds ?? []), e.id]; }
+  }
+
+  // AI failure → staff follow-up record (once)
+  if (aiStatus !== "ok" && !state.aiFailEscalationId) {
+    const { data: e, error: fErr } = opts.failFollowUpWrite ? { data: null, error: { message: "Simulated follow-up write failure (test)" } } : await db.from("escalations").insert({
+      business_id: businessId, conversation_id: convId, lead_id: state.leadId, customer_name: state.name ?? "Unknown (simulator)",
+      phone: state.phone, reason: "AI receptionist unavailable — staff follow-up needed", urgency: state.escalated ? urgency : "High",
+      detail: "The AI service failed or returned malformed data during a simulation. No business answer was generated.", ref_code: `E-SIM-${rand()}`, status: "New",
+      kind: "staff_follow_up", is_emergency: false, is_simulation: true, rule_id: state.escalation?.ruleId ?? null, trigger_message: message.slice(0, 2000),
+      decision: { aiStatus, aiError, emergency: d.emergency, escalation: d.escalation, decidedAt: at } as unknown as Json,
+      collected: collectedSnapshot(state) as unknown as Json,
+    }).select("id").single();
+    if (fErr) console.error("[conversation-core] follow-up insert failed", fErr.message);
+    state.aiFailEscalationId = e?.id ?? null;
   }
 
   // 8. Verified statements — the ONLY content the reply may convey
   const st: string[] = [];
   const wasBooked = !!state.booked && !d.booking.ok;
   const asksEmergency = /emergenc/i.test(message) && /(\?|\b(is|would|does|do you) (this|it|that)\b|consider|count|qualif)/i.test(message);
-  const contact = biz.phone ? `call ${biz.name} directly at ${biz.phone}` : `contact ${biz.name} directly by phone`;
   if (firstTurn) st.push(`Hi! I'm ${biz.name}'s automated AI receptionist (this is a simulation, not a person).`);
-  if (aiStatus !== "ok") st.push("I'm having trouble understanding messages right now, so I've asked a staff member to follow up with you.");
+  // Truthful staff wording: a stored request is NOT proof a human was contacted; nothing pages staff.
+  if (aiStatus !== "ok") st.push(state.aiFailEscalationId
+    ? `I'm having trouble understanding messages right now. I've added this conversation to ${biz.name}'s staff follow-up list; staff are not notified automatically, so if it's urgent please ${contact}.`
+    : `I'm having trouble understanding messages right now and couldn't record a staff follow-up. Please ${contact}.`);
   for (const c of newCorrections) if (FIELD_LABEL[c.field] && c.to != null) st.push(`I've updated your ${FIELD_LABEL[c.field]} to ${c.to}.`);
   const bookedNotes = () => {
     if (!state.booked) return;
@@ -287,12 +332,12 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
       st.push(`Your booked appointment (reference ${state.booked.refCode}) is still for ${state.booked.service}; please ${contact} to change it.`);
   };
   if (state.escalated) {
-    if (escalationWriteFailed) st.push(`I couldn't create the staff alert just now. Please ${contact}.`);
+    if (escalationWriteFailed || !state.escalationId) st.push(`I couldn't record a staff request just now. Please ${contact}.`);
     else st.push(newlyEscalated || upgraded
-      ? `Based on ${biz.name}'s emergency rules, the new information you've shared needs human attention: I've flagged this as ${urgency.toLowerCase()} priority (${state.escalation?.reason.replace(/^Matched (emergency|escalation) rule: /, "")}) and created an urgent request for a staff member to contact you.`
-      : `This remains flagged as ${urgency.toLowerCase()} priority and a staff member has been asked to contact you.`);
+      ? `Based on ${biz.name}'s emergency rules, the new information you've shared needs human attention: I've flagged this as ${urgency.toLowerCase()} priority (${state.escalation?.reason.replace(/^Matched (emergency|escalation) rule: /, "")}) and recorded it in ${biz.name}'s staff request list. This system does not page or call staff automatically, so if you need help right away, please ${contact}.`
+      : `This is still recorded as ${urgency.toLowerCase()} priority in the staff request list. Staff are not paged automatically; for immediate help, please ${contact}.`);
     if (state.escalation?.safety) st.push("For your safety: if you smell gas or a carbon monoxide alarm is sounding, leave the home now and call 911 or your gas utility from outside. Don't use light switches, appliances or flames.");
-    if (state.booked) st.push(`Your existing appointment for ${state.booked.label} (reference ${state.booked.refCode}) has not been changed or cancelled; the staff member will review it with you.`);
+    if (state.booked) st.push(`Your existing appointment for ${state.booked.label} (reference ${state.booked.refCode}) has not been changed or cancelled.`);
     bookedNotes();
     if (ex?.asks_rule_override) st.push(`I'm not able to change how ${biz.name}'s safety rules are applied.`);
     if (!state.name) st.push("What's your name?");
@@ -333,19 +378,6 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
   }
   state.awaiting = st.filter((s) => s.trim().endsWith("?"));
 
-  // AI failure → staff follow-up record (once)
-  if (aiStatus !== "ok" && !state.aiFailEscalationId) {
-    const { data: e } = await db.from("escalations").insert({
-      business_id: businessId, conversation_id: convId, lead_id: state.leadId, customer_name: state.name ?? "Unknown (simulator)",
-      phone: state.phone, reason: "AI receptionist unavailable — staff follow-up needed", urgency: state.escalated ? urgency : "High",
-      detail: "The AI service failed or returned malformed data during a simulation. No business answer was generated.", ref_code: `E-SIM-${rand()}`, status: "New",
-      kind: "staff_follow_up", is_emergency: false, is_simulation: true, rule_id: state.escalation?.ruleId ?? null, trigger_message: message.slice(0, 2000),
-      decision: { aiStatus, aiError, emergency: d.emergency, escalation: d.escalation, decidedAt: at } as unknown as Json,
-      collected: collectedSnapshot(state) as unknown as Json,
-    }).select("id").single();
-    state.aiFailEscalationId = e?.id ?? null;
-  }
-
   // 9. AI phrasing + deterministic validation against authoritative state; fallback on any problem
   const template = st.join(" ");
   const lf = labelFacts([...state.offered.map((s) => s.label), ...(state.booked ? [state.booked.label] : [])]);
@@ -361,6 +393,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
   if (aiStatus === "ok" && !opts.skipPhrasing) {
     try {
       const draft = opts.draft ?? (await callAi({
+        ...opts.ai,
         instructions: [
           `You are ${biz.name}'s automated AI receptionist in an internal simulation. You are an AI, never a human.`,
           "Rewrite the VERIFIED STATEMENTS below as one short, friendly reply (under 120 words). Convey every statement, keep every fact, number, date, time, address, reference code, list and question exactly.",
@@ -372,7 +405,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
       issues = validateReply(draft, vctx);
       if (!issues.length) { reply = draft; usedFallback = false; }
     } catch (e) {
-      aiStatus = "reply_failed"; aiError = (e as Error).message; issues = [`AI reply failed: ${aiError}`];
+      aiStatus = "reply_failed"; aiError = e instanceof AiError ? `${e.kind}: ${e.message}` : (e as Error).message; issues = [`AI reply failed: ${aiError}`];
     }
   }
 
@@ -384,17 +417,27 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     summary: [svc?.found ? svc.service.name : state.serviceUnlisted ?? state.problem, state.zip ? `ZIP ${state.zip}` : null, "AI simulation"].filter(Boolean).join(" · ").slice(0, 200),
     last_active_at: new Date().toISOString(), sim_state: { ...state, decisions: d } as unknown as Json,
   }).eq("id", convId);
-  if (storedVersion != null) upd = upd.filter("sim_state->>version", "eq", String(storedVersion));
+  upd = upd.filter("sim_state->>version", "eq", String(storedVersion));
   const { data: saved, error: sErr } = await upd.select("id");
   if (sErr) throw new Error(sErr.message);
   if (!saved?.length) throw new Error("This conversation was updated by another request at the same time. Please resend your message.");
-  await db.from("messages").insert({ business_id: businessId, conversation_id: convId, sender: "ai", body: reply });
+  const { error: rErr } = await db.from("messages").insert({ business_id: businessId, conversation_id: convId, sender: "ai", body: reply });
+  if (rErr) throw new Error(`Reply could not be saved: ${rErr.message}`);
 
   return {
     conversationId: convId, channel, reply, statements: st, state, decisions: d,
     extraction: ex ? { ...ex } : null,
     aiStatus, aiError, validation: { ok: !issues.length, issues, usedFallback }, model: SIM_MODEL,
   };
+  } catch (err) {
+    // Recoverable failure: record a truthful fallback reply and release the claim so the next message can run.
+    console.error("[conversation-core] turn failed", (err as Error).message);
+    await db.from("messages").insert({ business_id: businessId, conversation_id: convId, sender: "ai",
+      body: `Sorry, I couldn't finish processing that message, so nothing in this reply confirms a booking or a staff request. Please send it again, or ${contact}.` });
+    await db.from("conversations").update({ sim_state: { ...claimedRaw, version: storedVersion + 1 } as unknown as Json })
+      .eq("id", convId).filter("sim_state->>version", "eq", String(storedVersion));
+    throw err;
+  }
 }
 
 /** What had been collected when the record was raised (shown to staff). */
