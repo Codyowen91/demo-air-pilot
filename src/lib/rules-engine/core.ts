@@ -158,11 +158,38 @@ function checkCondition(type: string, threshold: number | null | undefined, mess
     : { status: "condition_not_met", detail: `Stated ${loc} temperature ${temps[0]!.value}°F does not meet condition (${label})`, needsInfo: null };
 }
 
-/** All active rules whose trigger keywords appear, with their condition/context outcome. */
+// Deterministic negation: a trigger phrase is ignored only when a negation cue directly governs it
+// (cue within the 2 words before it, in the same clause, not hedged like "not sure"). Any other,
+// un-negated occurrence anywhere in the conversation still matches, so genuine emergencies win.
+const NEG_CUE = new Set(["no", "not", "never", "without", "nothing", "nor", "neither", "dont", "doesnt", "isnt", "arent", "wasnt", "werent", "didnt", "havent", "hasnt", "cant", "cannot", "wont", "aint"]);
+const HEDGE = new Set(["sure", "know", "certain", "think", "if", "whether", "maybe", "positive"]);
+const AFTER_NEGATED = new Set(["problem", "problems", "issue", "issues", "trouble", "concern", "concerns"]);
+function clauses(message: string): string[] {
+  return message.toLowerCase().replace(/[’‘`]/g, "'").replace(/(\w)'(t|s|re|ve|ll|d|m)\b/g, "$1$2")
+    .split(/[.,;:!?\n()]+|\b(?:but|however|although|though|and|except)\b/).map((c) => normText(c)).filter((c) => c.trim());
+}
+export function phraseUnnegated(message: string, phrase: string): boolean {
+  const kw = normText(phrase.replace(/'/g, ""));
+  if (!kw.trim()) return false;
+  for (const c of clauses(message)) {
+    let from = 0, idx: number;
+    while ((idx = c.indexOf(kw, from)) >= 0) {
+      from = idx + 1;
+      const before = c.slice(0, idx).trim().split(" ").filter(Boolean).slice(-3);
+      const after = c.slice(idx + kw.length).trim().split(" ")[0] ?? "";
+      const cue = before.slice(-2).some((w) => NEG_CUE.has(w)) || (before.length === 3 && NEG_CUE.has(before[0]!) && !HEDGE.has(before[1]!));
+      const hedged = before.some((w) => HEDGE.has(w));
+      const selfNegatedNoun = kw.trim().startsWith("no ") && AFTER_NEGATED.has(after);
+      if ((!cue || hedged) && !selfNegatedNoun) return true;
+    }
+  }
+  return false;
+}
+
+/** All active rules whose trigger keywords appear (un-negated), with their condition/context outcome. */
 export function checkRules(rules: RuleRow[], ruleType: string, message: unknown): RuleCheck[] {
   if (typeof message !== "string" || !message.trim()) return [];
-  const text = normText(message);
-  const has = (kws: string[]) => kws.map((k) => normText(k)).filter((k) => k.trim() && text.includes(k)).map((k) => k.trim());
+  const has = (kws: string[]) => kws.filter((k) => k.trim() && phraseUnnegated(message, k)).map((k) => normText(k).trim());
   return rules
     .filter((r) => r.is_active && r.rule_type === ruleType)
     .map((r) => ({ r, matched: has(r.keywords) }))
