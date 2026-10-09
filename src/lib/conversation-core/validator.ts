@@ -83,6 +83,8 @@ export function validateReply(reply: string, c: ValidatorCtx): string[] {
   if (c.outsideArea && !/(outside|not in|don't|do not|can't|cannot|unable)/i.test(reply)) issues.push("Omits the outside-area decision");
   if (c.firstTurn && !/(AI|automated)/.test(reply)) issues.push("Missing AI disclosure");
   if (/\b(i am|i'm) (a )?(human|real person|person)\b/i.test(reply)) issues.push("Claims to be human");
+  // No live staff notification/paging exists: any claim that a human was contacted or will act is unverified.
+  if (/\b((i|we)('ve| have)? (alerted|notified|paged|contacted|called|texted|emailed|dispatched|sent))\b|\b(staff|technician|tech|someone|team( member)?|owner|manager|plumber|crew)( member)? (will|is going to|is about to|is (on (the|their|his|her) way|coming|heading)|has been (alerted|notified|paged|contacted|dispatched|told))\b|\b(on (the|their|his|her) way|been dispatched|within \d+ (minutes|mins|hours))\b/i.test(reply)) issues.push("Unverified staff-action claim");
   if ((reply.match(/\?/g) ?? []).length < (c.template.match(/\?/g) ?? []).length) issues.push("Dropped a required question");
   return issues;
 }
