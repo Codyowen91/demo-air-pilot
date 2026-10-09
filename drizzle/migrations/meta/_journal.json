@@ -57,6 +57,13 @@
       "when": 1790904709624,
       "tag": "0007_book_slot_requires_service_address",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791515719531,
+      "tag": "0008_same_business_integrity_and_owner_claim",
+      "breakpoints": true
     }
   ]
 }
