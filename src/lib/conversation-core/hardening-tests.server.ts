@@ -6,6 +6,7 @@ import * as eng from "../rules-engine/engine.server";
 import { summarize, type Suite, type TestResult } from "../rules-engine/tests";
 import { handleMessage, type Db, type TurnOpts, type TurnResult } from "./core.server";
 import { blankExtraction, type Extraction } from "./state";
+import { RELIABILITY_TESTS } from "./reliability-tests.server";
 
 const OTHER_BIZ = "00000000-0000-4000-8000-000000000002";
 const OTHER_SLOT = "00000000-0000-4000-8000-0000000000b1";
@@ -272,15 +273,17 @@ async function cleanup(c: Ctx) {
   for (const id of c.slots) await c.db.from("availability_slots").delete().eq("id", id);
 }
 
-export async function runHardeningTests(db: Db, userId: string, businessId: string): Promise<Suite> {
+export async function runHardeningTests(db: Db, userId: string, businessId: string, includeLive = false): Promise<Suite> {
   const results: TestResult[] = [];
-  for (const t of [...TESTS, ...BOOKING_TESTS]) {
+  // R needs live AI credits; it runs only when explicitly requested.
+  const a_r = includeLive ? TESTS : TESTS.filter((t) => !t.name.startsWith("R."));
+  for (const t of [...a_r, ...BOOKING_TESTS, ...RELIABILITY_TESTS]) {
     const c: Ctx = { db, userId, businessId, slots: [], leads: [], convs: [] };
     let checks: Ck[] = [];
     try { checks = await t.run(c); } catch (e) { checks = [ck("threw", false, (e as Error).message)]; }
     finally { await cleanup(c); }
     const bad = checks.filter((x) => !x.ok);
-    results.push({ category: TESTS.includes(t) ? "Conversation Core A–R" : "Direct booking protections", name: t.name, passed: checks.length > 0 && bad.length === 0, expected: checks.map((x) => x.label).join(" · "), actual: bad.length ? bad.map((x) => `✗ ${x.label}: ${x.detail}`).join(" | ") : "all checks passed" });
+    results.push({ category: TESTS.includes(t) ? "Conversation Core A–R" : BOOKING_TESTS.includes(t) ? "Direct booking protections" : "Production hardening", name: t.name, passed: checks.length > 0 && bad.length === 0, expected: checks.map((x) => x.label).join(" · "), actual: bad.length ? bad.map((x) => `✗ ${x.label}: ${x.detail}`).join(" | ") : "all checks passed" });
   }
   return summarize(results);
 }
