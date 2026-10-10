@@ -71,6 +71,13 @@
       "when": 1791597051242,
       "tag": "0009_fix_same_business_trigger_rowtype",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791668988897,
+      "tag": "0010_least_privilege_rls",
+      "breakpoints": true
     }
   ]
 }
