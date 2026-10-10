@@ -1,0 +1,82 @@
+-- Owner-vs-staff / cross-business / tenant-tamper / delete RLS regression.
+-- Runs entirely inside a transaction that is rolled back: no data is kept.
+-- Run: psql -v ON_ERROR_STOP=1 -f tests/rls/least_privilege.sql
+BEGIN;
+CREATE TEMP TABLE r(name text, expected text, actual text) ON COMMIT DROP;
+GRANT ALL ON r TO authenticated;
+
+-- Fixtures (as privileged role): staff user on the demo business, a second business B.
+CREATE TEMP TABLE fx ON COMMIT DROP AS
+SELECT (SELECT business_id FROM business_members WHERE role='owner' LIMIT 1) AS biz,
+       (SELECT user_id FROM business_members WHERE role='owner' LIMIT 1) AS owner_id,
+       gen_random_uuid() AS staff_id, gen_random_uuid() AS other_biz, gen_random_uuid() AS other_owner;
+GRANT SELECT ON fx TO authenticated;
+INSERT INTO business_members(business_id,user_id,role) SELECT biz, staff_id, 'staff' FROM fx;
+INSERT INTO businesses(id,slug,name) SELECT other_biz, 'rls-test-'||left(other_biz::text,8), 'RLS Test Biz (fictional)' FROM fx;
+INSERT INTO business_members(business_id,user_id,role) SELECT other_biz, other_owner, 'owner' FROM fx;
+INSERT INTO leads(id,business_id,ref_code,customer_name,service_requested) SELECT 'aaaaaaaa-0000-4000-8000-000000000001', biz, 'L-RLS1','RLS Lead (fictional)','AC tune-up' FROM fx;
+INSERT INTO leads(id,business_id,ref_code,customer_name,service_requested) SELECT 'aaaaaaaa-0000-4000-8000-000000000002', other_biz, 'L-RLS2','Other Lead (fictional)','AC tune-up' FROM fx;
+INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation,lead_id) SELECT 'bbbbbbbb-0000-4000-8000-000000000001', biz,'C-RLS1','Real (fictional)','web',false,'aaaaaaaa-0000-4000-8000-000000000001' FROM fx;
+INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation) SELECT 'bbbbbbbb-0000-4000-8000-000000000002', biz,'C-RLS2','Sim (fictional)','AI simulator',true FROM fx;
+INSERT INTO messages(business_id,conversation_id,sender,body) SELECT biz,'bbbbbbbb-0000-4000-8000-000000000002','customer','hi' FROM fx;
+INSERT INTO availability_slots(id,business_id,starts_at,ends_at) SELECT 'cccccccc-0000-4000-8000-000000000001', biz, '2030-01-07T15:00Z','2030-01-07T16:00Z' FROM fx;
+INSERT INTO notifications(id,business_id,title) SELECT 'dddddddd-0000-4000-8000-000000000001', biz, 'RLS test' FROM fx;
+INSERT INTO escalations(id,business_id,ref_code,customer_name,reason,is_simulation,conversation_id) SELECT 'eeeeeeee-0000-4000-8000-000000000001', biz,'E-RLS1','Real (fictional)','test',false,'bbbbbbbb-0000-4000-8000-000000000001' FROM fx;
+
+-- t(name, expected, sql): runs sql as the current JWT user; records 'ok:<rows>' or 'err'.
+CREATE FUNCTION pg_temp.t(_n text, _exp text, _sql text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE c int;
+BEGIN
+  BEGIN EXECUTE _sql; GET DIAGNOSTICS c = ROW_COUNT; INSERT INTO r VALUES (_n,_exp,'ok:'||c);
+  EXCEPTION WHEN OTHERS THEN INSERT INTO r VALUES (_n,_exp,'err'); END;
+END $$;
+GRANT EXECUTE ON FUNCTION pg_temp.t(text,text,text) TO authenticated;
+
+-- ===== STAFF =====
+SELECT set_config('request.jwt.claims', json_build_object('sub',staff_id,'role','authenticated')::text, true) FROM fx;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t('staff: read own-business leads', 'ok:1', $q$SELECT 1 FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: update lead status (workflow)', 'ok:1', $q$UPDATE leads SET status='Qualified' WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: move escalation New->In Review (workflow)', 'ok:1', $q$UPDATE escalations SET status='In Review' WHERE id='eeeeeeee-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: mark notification read (workflow)', 'ok:1', $q$UPDATE notifications SET read_at=now() WHERE id='dddddddd-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: append message (workflow)', 'ok:1', $q$INSERT INTO messages(business_id,conversation_id,sender,body) SELECT biz,'bbbbbbbb-0000-4000-8000-000000000002','ai','x' FROM fx$q$);
+SELECT pg_temp.t('staff: cannot delete lead', 'ok:0', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: cannot delete notification', 'ok:0', $q$DELETE FROM notifications WHERE id='dddddddd-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: cannot delete sim conversation', 'ok:0', $q$DELETE FROM conversations WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('staff: cannot delete slot', 'ok:0', $q$DELETE FROM availability_slots WHERE id='cccccccc-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: cannot create slot', 'err', $q$INSERT INTO availability_slots(business_id,starts_at,ends_at) SELECT biz,'2030-02-01T15:00Z','2030-02-01T16:00Z' FROM fx$q$);
+SELECT pg_temp.t('staff: cannot edit slot', 'ok:0', $q$UPDATE availability_slots SET is_booked=true WHERE id='cccccccc-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: cannot insert appointment directly', 'err', $q$INSERT INTO appointments(business_id,ref_code,customer_name,service_label,starts_at,ends_at) SELECT biz,'A-X','x','x',now(),now() FROM fx$q$);
+SELECT pg_temp.t('staff: cannot edit services', 'ok:0', $q$UPDATE services SET base_price=1 WHERE business_id=(SELECT biz FROM fx)$q$);
+SELECT pg_temp.t('staff: cannot see business B leads', 'ok:0', $q$SELECT 1 FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('staff: cannot move lead to business B', 'err', $q$UPDATE leads SET business_id=(SELECT other_biz FROM fx) WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: cannot insert lead into business B', 'err', $q$INSERT INTO leads(business_id,ref_code,customer_name,service_requested) SELECT other_biz,'L-X','x','x' FROM fx$q$);
+SELECT pg_temp.t('staff: cannot grant self owner', 'err', $q$UPDATE business_members SET role='owner' WHERE user_id=(SELECT staff_id FROM fx)$q$);
+RESET ROLE;
+
+-- ===== OWNER =====
+SELECT set_config('request.jwt.claims', json_build_object('sub',owner_id,'role','authenticated')::text, true) FROM fx;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t('owner: cannot delete real conversation', 'err', $q$DELETE FROM conversations WHERE id='bbbbbbbb-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('owner: cannot delete real escalation', 'err', $q$DELETE FROM escalations WHERE id='eeeeeeee-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('owner: cannot delete lead with real history', 'err', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('owner: cannot edit message', 'ok:0', $q$UPDATE messages SET body='edited' WHERE conversation_id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('owner: cannot flip conversation to real', 'err', $q$UPDATE conversations SET is_simulation=false WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('owner: cannot move escalation to business B', 'err', $q$UPDATE escalations SET business_id=(SELECT other_biz FROM fx) WHERE id='eeeeeeee-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('owner: cannot delete business B lead', 'ok:0', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('owner: create slot', 'ok:1', $q$INSERT INTO availability_slots(business_id,starts_at,ends_at) SELECT biz,'2030-02-01T15:00Z','2030-02-01T16:00Z' FROM fx$q$);
+SELECT pg_temp.t('owner: delete notification', 'ok:1', $q$DELETE FROM notifications WHERE id='dddddddd-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('owner: simulator cleanup deletes sim conversation+messages', 'ok:1', $q$DELETE FROM conversations WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('owner: delete slot', 'ok:1', $q$DELETE FROM availability_slots WHERE id='cccccccc-0000-4000-8000-000000000001'$q$);
+RESET ROLE;
+
+-- ===== SIGNED OUT =====
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+SET LOCAL ROLE anon;
+SELECT pg_temp.t('anon: cannot read leads', 'err', $q$SELECT 1 FROM leads$q$);
+SELECT pg_temp.t('anon: cannot delete leads', 'err', $q$DELETE FROM leads$q$);
+RESET ROLE;
+
+SELECT CASE WHEN expected=actual THEN 'PASS' ELSE 'FAIL' END AS res, name, expected, actual FROM r;
+SELECT count(*) FILTER (WHERE expected=actual) AS passed, count(*) AS total FROM r;
+ROLLBACK;
