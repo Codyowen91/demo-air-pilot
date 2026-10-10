@@ -64,6 +64,13 @@
       "when": 1791515719531,
       "tag": "0008_same_business_integrity_and_owner_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791597051242,
+      "tag": "0009_fix_same_business_trigger_rowtype",
+      "breakpoints": true
     }
   ]
 }

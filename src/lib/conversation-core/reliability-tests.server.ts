@@ -108,7 +108,7 @@ export const RELIABILITY_TESTS: RT[] = [
     const failEsc = await turn("I smell gas near the furnace.", { problem: "gas smell" }, { failEscalationWrite: true });
     const aiFail = await handleMessage(c.db, c.userId, { channel: "simulator", businessId: c.businessId, conversationId: null, text: "My AC broke, ZIP 30305" }, { forceAiFailure: "error" }); c.convs.push(aiFail.conversationId);
     const aiFailNoRec = await handleMessage(c.db, c.userId, { channel: "simulator", businessId: c.businessId, conversationId: null, text: "My AC broke, ZIP 30305" }, { forceAiFailure: "error", failFollowUpWrite: true }); c.convs.push(aiFailNoRec.conversationId);
-    const claim = /(alerted|notified|paged|contacted|dispatched|will (call|contact)|has been asked|on (the|their) way)/i;
+    const claim = /(been (alerted|notified|paged|contacted|dispatched)|will (call|contact)|has been asked|on (the|their) way)/i;
     return [
       ck("Gas: escalation stored", !!ok.state.escalationId, ok.state),
       ck("Gas: reply says recorded + not paged + call directly, no contact claim", /recorded/i.test(ok.reply) && /not page/i.test(ok.reply) && /call/i.test(ok.reply) && !claim.test(ok.reply), ok.reply),

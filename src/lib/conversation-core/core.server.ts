@@ -296,7 +296,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
       decision: { emergency: d.emergency, escalation: d.escalation, serviceArea: d.serviceArea, hours: d.hours, service: d.service, decidedAt: at } as unknown as Json,
       collected: collectedSnapshot(state) as unknown as Json,
     }).select("id").single();
-    if (error || opts.failEscalationWrite) { escalationWriteFailed = true; console.error("[conversation-core] escalation insert failed", error.message); }
+    if (error || opts.failEscalationWrite) { escalationWriteFailed = true; console.error("[conversation-core] escalation insert failed", error?.message ?? "simulated failure"); }
     else if (e) { state.escalationId = e.id; state.escalationIds = [...(state.escalationIds ?? []), e.id]; }
   }
 
