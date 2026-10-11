@@ -82,6 +82,9 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
   if (bErr) throw new Error(bErr.message);
   if (!biz) throw new Error("Business not found or access denied");
   const tz = biz.timezone;
+  // Internal state (sim_state: version, processing claim, decisions) is writable only by the trusted
+  // server connection; a DB trigger rejects direct client edits. Membership was proven above via RLS.
+  const { supabaseAdmin: sdb } = await import("@/integrations/supabase/client.server");
 
   // 1. Conversation + canonical state
   let convId = msg.conversationId;
@@ -101,7 +104,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     if (p?.at && Date.now() - Date.parse(p.at) < CLAIM_TTL_MS) throw new ConversationBusyError();
     const hasV = typeof raw["version"] === "number";
     const v = hasV ? (raw["version"] as number) : 0;
-    let q = db.from("conversations").update({ sim_state: { ...raw, version: v + 1, processing: { at: claimAt } } as unknown as Json }).eq("id", convId).eq("business_id", businessId);
+    let q = sdb.from("conversations").update({ sim_state: { ...raw, version: v + 1, processing: { at: claimAt } } as unknown as Json }).eq("id", convId).eq("business_id", businessId);
     q = hasV ? q.filter("sim_state->>version", "eq", String(v)) : q.filter("sim_state->version", "is", null);
     const { data: cl, error: cErr } = await q.select("id");
     if (cErr) throw new Error(cErr.message);
@@ -113,7 +116,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     storedVersion = 1;
     claimedRaw = { version: 1, channel };
     state = loadState(claimedRaw, channel);
-    const { data: c, error } = await db.from("conversations").insert({
+    const { data: c, error } = await sdb.from("conversations").insert({
       business_id: businessId, channel: "AI simulator", customer_name: "Simulated customer", ref_code: `C-SIM-${rand()}`,
       outcome: "In progress", is_simulation: true, summary: "AI receptionist simulation", sim_state: { version: 1, channel, processing: { at: claimAt } } as unknown as Json,
     }).select("id").single();
@@ -412,11 +415,11 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
   // 10. Persist (optimistic concurrency on the canonical state), then store the reply
   const outcome = state.booked ? "Booked" : state.escalated || aiStatus !== "ok" ? "Escalated" : qualified ? "Qualified" : "In progress";
   state.version += 1;
-  let upd = db.from("conversations").update({
+  let upd = sdb.from("conversations").update({
     customer_name: state.name ?? "Simulated customer", customer_phone: state.phone, lead_id: state.leadId, outcome,
     summary: [svc?.found ? svc.service.name : state.serviceUnlisted ?? state.problem, state.zip ? `ZIP ${state.zip}` : null, "AI simulation"].filter(Boolean).join(" · ").slice(0, 200),
     last_active_at: new Date().toISOString(), sim_state: { ...state, decisions: d } as unknown as Json,
-  }).eq("id", convId);
+  }).eq("id", convId).eq("business_id", businessId);
   upd = upd.filter("sim_state->>version", "eq", String(storedVersion));
   const { data: saved, error: sErr } = await upd.select("id");
   if (sErr) throw new Error(sErr.message);
@@ -434,8 +437,8 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     console.error("[conversation-core] turn failed", (err as Error).message);
     await db.from("messages").insert({ business_id: businessId, conversation_id: convId, sender: "ai",
       body: `Sorry, I couldn't finish processing that message, so nothing in this reply confirms a booking or a staff request. Please send it again, or ${contact}.` });
-    await db.from("conversations").update({ sim_state: { ...claimedRaw, version: storedVersion + 1 } as unknown as Json })
-      .eq("id", convId).filter("sim_state->>version", "eq", String(storedVersion));
+    await sdb.from("conversations").update({ sim_state: { ...claimedRaw, version: storedVersion + 1 } as unknown as Json })
+      .eq("id", convId).eq("business_id", businessId).filter("sim_state->>version", "eq", String(storedVersion));
     throw err;
   }
 }
