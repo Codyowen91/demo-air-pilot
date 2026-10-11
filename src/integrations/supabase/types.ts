@@ -22,6 +22,7 @@ export type Database = {
           customer_name: string
           ends_at: string
           id: string
+          is_simulation: boolean
           lead_id: string | null
           ref_code: string
           service_id: string | null
@@ -39,6 +40,7 @@ export type Database = {
           customer_name: string
           ends_at: string
           id?: string
+          is_simulation?: boolean
           lead_id?: string | null
           ref_code: string
           service_id?: string | null
@@ -56,6 +58,7 @@ export type Database = {
           customer_name?: string
           ends_at?: string
           id?: string
+          is_simulation?: boolean
           lead_id?: string | null
           ref_code?: string
           service_id?: string | null
@@ -534,6 +537,7 @@ export type Database = {
           customer_name: string
           estimated_value: number
           id: string
+          is_simulation: boolean
           phone: string | null
           received_at: string
           ref_code: string
@@ -549,6 +553,7 @@ export type Database = {
           customer_name: string
           estimated_value?: number
           id?: string
+          is_simulation?: boolean
           phone?: string | null
           received_at?: string
           ref_code: string
@@ -564,6 +569,7 @@ export type Database = {
           customer_name?: string
           estimated_value?: number
           id?: string
+          is_simulation?: boolean
           phone?: string | null
           received_at?: string
           ref_code?: string

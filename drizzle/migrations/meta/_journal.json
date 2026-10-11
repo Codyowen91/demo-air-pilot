@@ -85,6 +85,13 @@
       "when": 1791680070418,
       "tag": "0011_guard_conversation_internal_state",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791681056183,
+      "tag": "0012_practice_data_isolation",
+      "breakpoints": true
     }
   ]
 }
