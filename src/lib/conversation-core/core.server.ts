@@ -231,7 +231,7 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     estimated_value: price?.type === "fixed" ? price.amount : price?.type === "range" ? price.min : price?.type === "quote_required" ? price.startingFrom ?? 0 : 0,
   };
   if (!state.leadId && (state.name || state.phone || state.zip || state.service || state.problem || state.escalated)) {
-    const { data: lead, error } = await db.from("leads").insert({ business_id: businessId, ref_code: `L-SIM-${rand()}`, status: "New", ...leadVals }).select("id").single();
+    const { data: lead, error } = await db.from("leads").insert({ business_id: businessId, ref_code: `L-SIM-${rand()}`, is_simulation: true, status: "New", ...leadVals }).select("id").single();
     if (error) throw new Error(error.message);
     state.leadId = lead.id;
   } else if (state.leadId && !state.booked) {

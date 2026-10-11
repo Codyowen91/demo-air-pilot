@@ -94,7 +94,7 @@ const S: Scenario[] = [
   } },
   { turns: [BOOK, "Option 1 please."], setup: async (c) => {
       await addSlot(c);
-      const { data } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: "L-SIMTEST", customer_name: "Other Customer (fictional)", service_requested: "AC tune-up", status: "New" }).select("id").single();
+      const { data } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: "L-SIMTEST", is_simulation: true, customer_name: "Other Customer (fictional)", service_requested: "AC tune-up", status: "New" }).select("id").single();
       c.leads.push(data!.id);
     },
     // Another customer grabs the offered slot between the offer and the selection.
