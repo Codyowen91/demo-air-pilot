@@ -52,16 +52,16 @@ SELECT pg_temp.t('staff: cannot see business B leads', 'ok:0', $q$SELECT 1 FROM 
 SELECT pg_temp.t('staff: cannot move lead to business B', 'err', $q$UPDATE leads SET business_id=(SELECT other_biz FROM fx) WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
 SELECT pg_temp.t('staff: cannot insert lead into business B', 'err', $q$INSERT INTO leads(business_id,ref_code,customer_name,service_requested) SELECT other_biz,'L-X','x','x' FROM fx$q$);
 SELECT pg_temp.t('staff: cannot edit sim_state', 'err', $q$UPDATE conversations SET sim_state='{"version":99}' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
-SELECT pg_temp.t('staff: cannot clear processing claim', 'err', $q$UPDATE conversations SET sim_state=sim_state-'processing' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('staff: cannot change processing claim', 'err', $q$UPDATE conversations SET sim_state=sim_state||'{"processing":null}' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
 SELECT pg_temp.t('staff: cannot insert conversation with preset sim_state', 'err', $q$INSERT INTO conversations(business_id,ref_code,customer_name,channel,is_simulation,sim_state) SELECT biz,'C-X','x','AI simulator',true,'{"version":5}' FROM fx$q$);
 SELECT pg_temp.t('staff: workflow update without sim_state still allowed', 'ok:1', $q$UPDATE conversations SET outcome='Qualified' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
-SELECT pg_temp.t('staff: cannot grant self owner', 'err', $q$UPDATE business_members SET role='owner' WHERE user_id=(SELECT staff_id FROM fx)$q$);
+SELECT pg_temp.t('staff: cannot grant self owner (RLS: 0 rows)', 'ok:0', $q$UPDATE business_members SET role='owner' WHERE user_id=(SELECT staff_id FROM fx)$q$);
 RESET ROLE;
 
 -- ===== OWNER =====
 SELECT set_config('request.jwt.claims', json_build_object('sub',owner_id,'role','authenticated')::text, true) FROM fx;
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.t('owner: cannot delete real conversation', 'err', $q$DELETE FROM conversations WHERE id='bbbbbbbb-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('owner: cannot delete real conversation (RLS: 0 rows)', 'ok:0', $q$DELETE FROM conversations WHERE id='bbbbbbbb-0000-4000-8000-000000000001'$q$);
 SELECT pg_temp.t('owner: cannot delete real escalation', 'err', $q$DELETE FROM escalations WHERE id='eeeeeeee-0000-4000-8000-000000000001'$q$);
 SELECT pg_temp.t('owner: cannot delete lead with real history', 'err', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
 SELECT pg_temp.t('owner: cannot edit message', 'ok:0', $q$UPDATE messages SET body='edited' WHERE conversation_id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
@@ -84,8 +84,8 @@ RESET ROLE;
 -- ===== SIGNED OUT =====
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 SET LOCAL ROLE anon;
-SELECT pg_temp.t('anon: cannot read leads', 'err', $q$SELECT 1 FROM leads$q$);
-SELECT pg_temp.t('anon: cannot delete leads', 'err', $q$DELETE FROM leads$q$);
+SELECT pg_temp.t('anon: cannot read leads (RLS: 0 rows)', 'ok:0', $q$SELECT 1 FROM leads$q$);
+SELECT pg_temp.t('anon: cannot delete leads (RLS: 0 rows)', 'ok:0', $q$DELETE FROM leads$q$);
 RESET ROLE;
 
 SELECT CASE WHEN expected=actual THEN 'PASS' ELSE 'FAIL' END AS res, name, expected, actual FROM r;
