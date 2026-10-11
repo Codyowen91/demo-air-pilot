@@ -105,7 +105,7 @@ export async function runReviewTests(db: Db, userId: string, businessId: string)
       const { data: msg } = await db.from("messages").select("id, body").eq("conversation_id", em.conversation_id!).eq("sender", "customer").limit(1).single();
       const { error } = await db.from("messages").update({ body: "edited by staff" }).eq("id", msg!.id);
       const { data: after } = await db.from("messages").select("body").eq("id", msg!.id).single();
-      return error && after?.body === msg!.body ? "rejected" : "edited";
+      void error; return after?.body === msg!.body ? "rejected" : "edited"; // RLS denies with 0 rows or trigger errors; either way unchanged
     });
     await t("Conversation", "demo (non-simulation) messages cannot be deleted", "rejected", async () => {
       const { data: m } = await db.from("messages").select("id, conversations!inner(is_simulation)").eq("business_id", businessId).eq("conversations.is_simulation", false).limit(1).single();
