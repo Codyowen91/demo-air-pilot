@@ -16,6 +16,8 @@ INSERT INTO businesses(id,slug,name) SELECT other_biz, 'rls-test-'||left(other_b
 INSERT INTO business_members(business_id,user_id,role) SELECT other_biz, other_owner, 'owner' FROM fx;
 INSERT INTO leads(id,business_id,ref_code,customer_name,service_requested) SELECT 'aaaaaaaa-0000-4000-8000-000000000001', biz, 'L-RLS1','RLS Lead (fictional)','AC tune-up' FROM fx;
 INSERT INTO leads(id,business_id,ref_code,customer_name,service_requested) SELECT 'aaaaaaaa-0000-4000-8000-000000000002', other_biz, 'L-RLS2','Other Lead (fictional)','AC tune-up' FROM fx;
+INSERT INTO leads(id,business_id,ref_code,customer_name,service_requested,is_simulation) SELECT 'aaaaaaaa-0000-4000-8000-000000000003', biz, 'L-SIM-RLS3','Practice Lead (fictional)','AC tune-up',true FROM fx;
+INSERT INTO follow_ups(id,business_id,lead_id,scheduled_for) SELECT 'ffffffff-0000-4000-8000-000000000001', biz, 'aaaaaaaa-0000-4000-8000-000000000003', '2030-01-08T15:00Z' FROM fx;
 INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation,lead_id) SELECT 'bbbbbbbb-0000-4000-8000-000000000001', biz,'C-RLS1','Real (fictional)','Web chat',false,'aaaaaaaa-0000-4000-8000-000000000001' FROM fx;
 INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation) SELECT 'bbbbbbbb-0000-4000-8000-000000000002', biz,'C-RLS2','Sim (fictional)','AI simulator',true FROM fx;
 INSERT INTO messages(business_id,conversation_id,sender,body) SELECT biz,'bbbbbbbb-0000-4000-8000-000000000002','customer','hi' FROM fx;
@@ -55,6 +57,14 @@ SELECT pg_temp.t('staff: cannot edit sim_state', 'err', $q$UPDATE conversations 
 SELECT pg_temp.t('staff: cannot change processing claim', 'err', $q$UPDATE conversations SET sim_state=sim_state||'{"processing":null}' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
 SELECT pg_temp.t('staff: cannot insert conversation with preset sim_state', 'err', $q$INSERT INTO conversations(business_id,ref_code,customer_name,channel,is_simulation,sim_state) SELECT biz,'C-X','x','AI simulator',true,'{"version":5}' FROM fx$q$);
 SELECT pg_temp.t('staff: workflow update without sim_state still allowed', 'ok:1', $q$UPDATE conversations SET outcome='Qualified' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('staff: cannot turn practice lead into real', 'err', $q$UPDATE leads SET is_simulation=false WHERE id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('staff: cannot turn real lead into practice', 'err', $q$UPDATE leads SET is_simulation=true WHERE id='aaaaaaaa-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('staff: cannot link practice conversation to real lead', 'err', $q$UPDATE conversations SET lead_id='aaaaaaaa-0000-4000-8000-000000000001' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('staff: practice conversation links to practice lead', 'ok:1', $q$UPDATE conversations SET lead_id='aaaaaaaa-0000-4000-8000-000000000003' WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
+SELECT pg_temp.t('staff: cannot create real conversation on practice lead', 'err', $q$INSERT INTO conversations(business_id,ref_code,customer_name,channel,is_simulation,lead_id) SELECT biz,'C-X2','x','Web chat',false,'aaaaaaaa-0000-4000-8000-000000000003' FROM fx$q$);
+SELECT pg_temp.t('staff: cannot create real escalation on practice lead', 'err', $q$INSERT INTO escalations(business_id,ref_code,customer_name,reason,is_simulation,lead_id) SELECT biz,'E-X','x','x',false,'aaaaaaaa-0000-4000-8000-000000000003' FROM fx$q$);
+SELECT pg_temp.t('staff: cannot mix follow-up practice lead with real conversation', 'err', $q$INSERT INTO follow_ups(business_id,lead_id,conversation_id,scheduled_for) SELECT biz,'aaaaaaaa-0000-4000-8000-000000000003','bbbbbbbb-0000-4000-8000-000000000001','2030-01-09T15:00Z' FROM fx$q$);
+SELECT pg_temp.t('staff: real-list query hides practice leads', 'ok:0', $q$SELECT 1 FROM leads WHERE business_id=(SELECT biz FROM fx) AND is_simulation=false AND id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
 SELECT pg_temp.t('staff: cannot grant self owner (RLS: 0 rows)', 'ok:0', $q$UPDATE business_members SET role='owner' WHERE user_id=(SELECT staff_id FROM fx)$q$);
 RESET ROLE;
 
@@ -72,6 +82,13 @@ SELECT pg_temp.t('owner: cannot move escalation to business B', 'err', $q$UPDATE
 SELECT pg_temp.t('owner: cannot delete business B lead', 'ok:0', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000002'$q$);
 SELECT pg_temp.t('owner: create slot', 'ok:1', $q$INSERT INTO availability_slots(business_id,starts_at,ends_at) SELECT biz,'2030-02-01T15:00Z','2030-02-01T16:00Z' FROM fx$q$);
 SELECT pg_temp.t('owner: delete notification', 'ok:1', $q$DELETE FROM notifications WHERE id='dddddddd-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('owner: practice booking is marked practice', 'ok:1', $q$SELECT 1 FROM appointments a WHERE a.id=(SELECT (book_slot((SELECT biz FROM fx),'aaaaaaaa-0000-4000-8000-000000000003','cccccccc-0000-4000-8000-000000000001','AC tune-up','12 Test St (fictional)')->>'appointmentId')::uuid) AND a.is_simulation$q$);
+SELECT pg_temp.t('owner: cannot turn practice appointment real', 'err', $q$UPDATE appointments SET is_simulation=false WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('owner: cannot move practice appointment to real lead', 'err', $q$UPDATE appointments SET lead_id='aaaaaaaa-0000-4000-8000-000000000001' WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('owner: real-list query hides practice appointments', 'ok:0', $q$SELECT 1 FROM appointments WHERE business_id=(SELECT biz FROM fx) AND is_simulation=false AND lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('owner: delete practice appointment', 'ok:1', $q$DELETE FROM appointments WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('owner: delete practice lead', 'ok:1', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('owner: follow-up kept (not cascade-deleted) after lead delete', 'ok:1', $q$SELECT 1 FROM follow_ups WHERE id='ffffffff-0000-4000-8000-000000000001' AND lead_id IS NULL$q$);
 SELECT pg_temp.t('owner: simulator cleanup deletes sim conversation+messages', 'ok:1', $q$DELETE FROM conversations WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
 SELECT pg_temp.t('owner: delete slot', 'ok:1', $q$DELETE FROM availability_slots WHERE id='cccccccc-0000-4000-8000-000000000001'$q$);
 RESET ROLE;

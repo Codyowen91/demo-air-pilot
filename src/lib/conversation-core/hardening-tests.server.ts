@@ -30,7 +30,7 @@ async function addSlot(c: Ctx, startIso = `${SLOT_DAY}T14:00:00Z`, endIso = `${S
   return data.id as string;
 }
 async function addLead(c: Ctx, name: string) {
-  const { data, error } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6).toUpperCase()}`, customer_name: name, service_requested: "AC tune-up", status: "New" }).select("id").single();
+  const { data, error } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6).toUpperCase()}`, is_simulation: true, customer_name: name, service_requested: "AC tune-up", status: "New" }).select("id").single();
   if (error) throw new Error(`lead insert: ${error.message}`);
   c.leads.push(data.id);
   return data.id as string;

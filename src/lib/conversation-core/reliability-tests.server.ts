@@ -163,7 +163,7 @@ export const RELIABILITY_TESTS: RT[] = [
     const { data: s } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: "2027-01-05T14:00:00Z", ends_at: "2027-01-05T15:00:00Z" }).select("id").single();
     c.slots.push(s!.id);
     const ids: string[] = [];
-    for (let i = 0; i < 3; i++) { const { data } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, customer_name: `Race ${i} (fictional)`, service_requested: "AC tune-up", status: "New" }).select("id").single(); ids.push(data!.id); c.leads.push(data!.id); }
+    for (let i = 0; i < 3; i++) { const { data } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, is_simulation: true, customer_name: `Race ${i} (fictional)`, service_requested: "AC tune-up", status: "New" }).select("id").single(); ids.push(data!.id); c.leads.push(data!.id); }
     const rs = await Promise.all(ids.map((l) => eng.bookSlot(c.db, c.userId, c.businessId, l, s!.id, "123 Demo Avenue, Atlanta, GA 30305")));
     const { data: a } = await c.db.from("appointments").select("id").eq("slot_id", s!.id);
     await c.db.from("appointments").delete().eq("slot_id", s!.id);
@@ -179,7 +179,7 @@ export const RELIABILITY_TESTS: RT[] = [
     const flip = await c.db.from("conversations").update({ is_simulation: false }).eq("id", conv!.id);
     const realEsc = await c.db.from("escalations").insert({ business_id: c.businessId, conversation_id: conv!.id, customer_name: "Guard (fictional)", reason: "test", ref_code: `E-T${crypto.randomUUID().slice(0, 6)}`, is_simulation: false }).select("id");
     if (realEsc.data?.length) await c.db.from("escalations").delete().eq("id", realEsc.data[0]!.id);
-    const { data: lead } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, customer_name: "Guard (fictional)", service_requested: "AC tune-up" }).select("id").single();
+    const { data: lead } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, is_simulation: true, customer_name: "Guard (fictional)", service_requested: "AC tune-up" }).select("id").single();
     c.leads.push(lead!.id);
     const badSvc = await c.db.from("leads").update({ service_id: "00000000-0000-4000-8000-0000000000c1" }).eq("id", lead!.id);
     const { data: still } = await c.db.from("conversations").select("is_simulation").eq("id", conv!.id).single();

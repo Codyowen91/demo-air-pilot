@@ -31,7 +31,7 @@ export const leadsQuery = (businessId: string) =>
     queryKey: ["leads", businessId],
     queryFn: () =>
       must(
-        supabase.from("leads").select("*").eq("business_id", businessId).order("received_at", { ascending: false }),
+        supabase.from("leads").select("*").eq("business_id", businessId).eq("is_simulation", false).order("received_at", { ascending: false }),
       ),
   });
 
@@ -53,7 +53,7 @@ export const appointmentsQuery = (businessId: string) =>
     queryKey: ["appointments", businessId],
     queryFn: () =>
       must(
-        supabase.from("appointments").select("*").eq("business_id", businessId).order("starts_at"),
+        supabase.from("appointments").select("*").eq("business_id", businessId).eq("is_simulation", false).order("starts_at"),
       ),
   });
 
