@@ -92,6 +92,13 @@
       "when": 1791681056183,
       "tag": "0012_practice_data_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791681184177,
+      "tag": "0013_fix_guard_practice_mode_rowtype",
+      "breakpoints": true
     }
   ]
 }
