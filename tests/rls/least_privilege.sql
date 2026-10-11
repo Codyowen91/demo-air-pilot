@@ -86,7 +86,8 @@ SELECT pg_temp.t('owner: practice booking is marked practice', 'ok:1', $q$SELECT
 SELECT pg_temp.t('owner: cannot turn practice appointment real', 'err', $q$UPDATE appointments SET is_simulation=false WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
 SELECT pg_temp.t('owner: cannot move practice appointment to real lead', 'err', $q$UPDATE appointments SET lead_id='aaaaaaaa-0000-4000-8000-000000000001' WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
 SELECT pg_temp.t('owner: real-list query hides practice appointments', 'ok:0', $q$SELECT 1 FROM appointments WHERE business_id=(SELECT biz FROM fx) AND is_simulation=false AND lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
-SELECT pg_temp.t('owner: deleting practice lead (after its appointment)', 'ok:1', $q$WITH d AS (DELETE FROM appointments WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003') DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('owner: delete practice appointment', 'ok:1', $q$DELETE FROM appointments WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
+SELECT pg_temp.t('owner: delete practice lead', 'ok:1', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
 SELECT pg_temp.t('owner: follow-up kept (not cascade-deleted) after lead delete', 'ok:1', $q$SELECT 1 FROM follow_ups WHERE id='ffffffff-0000-4000-8000-000000000001' AND lead_id IS NULL$q$);
 SELECT pg_temp.t('owner: simulator cleanup deletes sim conversation+messages', 'ok:1', $q$DELETE FROM conversations WHERE id='bbbbbbbb-0000-4000-8000-000000000002'$q$);
 SELECT pg_temp.t('owner: delete slot', 'ok:1', $q$DELETE FROM availability_slots WHERE id='cccccccc-0000-4000-8000-000000000001'$q$);
