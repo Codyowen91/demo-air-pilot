@@ -148,6 +148,7 @@ export type Database = {
           ends_at: string
           id: string
           is_booked: boolean
+          is_simulation: boolean
           starts_at: string
         }
         Insert: {
@@ -156,6 +157,7 @@ export type Database = {
           ends_at: string
           id?: string
           is_booked?: boolean
+          is_simulation?: boolean
           starts_at: string
         }
         Update: {
@@ -164,6 +166,7 @@ export type Database = {
           ends_at?: string
           id?: string
           is_booked?: boolean
+          is_simulation?: boolean
           starts_at?: string
         }
         Relationships: [
