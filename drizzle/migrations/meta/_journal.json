@@ -99,6 +99,13 @@
       "when": 1791681184177,
       "tag": "0013_fix_guard_practice_mode_rowtype",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1791857416187,
+      "tag": "0014_practice_slot_isolation",
+      "breakpoints": true
     }
   ]
 }
