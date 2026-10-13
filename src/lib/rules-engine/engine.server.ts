@@ -81,17 +81,18 @@ export async function evaluateEscalation(db: Db, userId: string, businessId: str
   return r;
 }
 
-async function loadAppts(db: Db, businessId: string) {
-  const { data, error } = await db.from("appointments").select("starts_at, ends_at, status, slot_id").eq("business_id", businessId);
+// Practice (simulator) and real bookings never block each other: each mode only sees its own appointments.
+async function loadAppts(db: Db, businessId: string, practice = false) {
+  const { data, error } = await db.from("appointments").select("starts_at, ends_at, status, slot_id").eq("business_id", businessId).eq("is_simulation", practice);
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
-export async function getAvailableSlots(db: Db, userId: string, businessId: string, date: string, now?: Date) {
+export async function getAvailableSlots(db: Db, userId: string, businessId: string, date: string, now?: Date, practice = false) {
   const b = await loadBusiness(db, businessId);
-  const { data: slots, error } = await db.from("availability_slots").select("id, business_id, starts_at, ends_at, is_booked").eq("business_id", businessId);
+  const { data: slots, error } = await db.from("availability_slots").select("id, business_id, starts_at, ends_at, is_booked").eq("business_id", businessId).eq("is_simulation", practice);
   if (error) throw new Error(error.message);
-  const r = core.getAvailableSlotsCore({ slots: slots ?? [], appts: await loadAppts(db, businessId), hours: b.business_hours, tz: b.timezone, businessId, date, now });
+  const r = core.getAvailableSlotsCore({ slots: slots ?? [], appts: await loadAppts(db, businessId, practice), hours: b.business_hours, tz: b.timezone, businessId, date, now });
   await audit(db, userId, businessId, "availability", { date }, { ok: r.ok, count: r.slots.length, slot_ids: r.slots.map((s) => s.id), reason: r.reason });
   return r;
 }
@@ -107,12 +108,12 @@ export async function bookSlot(db: Db, userId: string, businessId: string, leadI
     return r;
   }
   const [{ data: slot }, { data: lead }] = await Promise.all([
-    db.from("availability_slots").select("id, business_id, starts_at, ends_at, is_booked").eq("id", slotId).maybeSingle(),
+    db.from("availability_slots").select("id, business_id, starts_at, ends_at, is_booked, is_simulation").eq("id", slotId).maybeSingle(),
     db.from("leads").select("id, service_requested").eq("id", leadId).eq("business_id", businessId).maybeSingle(),
   ]);
   // A slot invisible under RLS may still exist in another business; the DB function distinguishes that.
   if (slot) {
-    const pre = core.validateBookingCore({ slot, businessId, leadExists: !!lead, hours: b.business_hours, tz: b.timezone, appts: await loadAppts(db, businessId) });
+    const pre = core.validateBookingCore({ slot, businessId, leadExists: !!lead, hours: b.business_hours, tz: b.timezone, appts: await loadAppts(db, businessId, slot.is_simulation) });
     if (!pre.ok) {
       await audit(db, userId, businessId, "book_slot_rejected", { lead_id: leadId, slot_id: slotId }, pre, { type: "availability_slot", id: slotId });
       return pre;
