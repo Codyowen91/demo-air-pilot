@@ -24,10 +24,10 @@ const WITH_ADDR_TEXT = `Hi, I'm Test Customer (fictional), phone 404-555-0199, Z
 const PICK: [string, Partial<Extraction>] = ["Option 1 please.", { slot_choice: 1, wants_booking: true }];
 
 async function addSlot(c: Ctx, startIso = `${SLOT_DAY}T14:00:00Z`, endIso = `${SLOT_DAY}T15:00:00Z`) {
-  const { data, error } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: startIso, ends_at: endIso }).select("id").single();
-  if (error) throw new Error(`slot insert: ${error.message}`);
-  c.slots.push(data.id);
-  return data.id as string;
+  // Simulator leads are practice records, so their fixture slots are practice slots (trusted server insert).
+  const id = await eng.insertPracticeSlot(c.businessId, startIso, endIso);
+  c.slots.push(id);
+  return id;
 }
 async function addLead(c: Ctx, name: string) {
   const { data, error } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6).toUpperCase()}`, is_simulation: true, customer_name: name, service_requested: "AC tune-up", status: "New" }).select("id").single();

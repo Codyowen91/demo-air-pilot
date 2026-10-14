@@ -160,8 +160,8 @@ export const RELIABILITY_TESTS: RT[] = [
       ck("Claim released (no processing marker)", !st?.["processing"], st?.["processing"]), ck("Next message processes normally", !!next.reply && next.state.service === "AC tune-up", next.reply)];
   } },
   { name: "D4. Simultaneous booking of one slot", run: async (c) => {
-    const { data: s } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: "2027-01-05T14:00:00Z", ends_at: "2027-01-05T15:00:00Z" }).select("id").single();
-    c.slots.push(s!.id);
+    const s = { id: await eng.insertPracticeSlot(c.businessId, "2027-01-05T14:00:00Z", "2027-01-05T15:00:00Z") };
+    c.slots.push(s.id);
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) { const { data } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, is_simulation: true, customer_name: `Race ${i} (fictional)`, service_requested: "AC tune-up", status: "New" }).select("id").single(); ids.push(data!.id); c.leads.push(data!.id); }
     const rs = await Promise.all(ids.map((l) => eng.bookSlot(c.db, c.userId, c.businessId, l, s!.id, "123 Demo Avenue, Atlanta, GA 30305")));
