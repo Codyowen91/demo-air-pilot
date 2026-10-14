@@ -189,7 +189,7 @@ export const RELIABILITY_TESTS: RT[] = [
       ck("Lead pointing at a non-existent/foreign service is blocked", !!badSvc.error, badSvc.error?.message),
       ck("Repeat demo claim by the existing owner is idempotent", fn === c.businessId, fn)];
   } },
-  { name: "D5. Practice vs real slot isolation", run: async (c) => {
+  { name: "D6. Practice vs real slot isolation", run: async (c) => {
     const A = "123 Demo Avenue, Atlanta, GA 30305"; const st = "2027-01-06T15:00:00Z", en = "2027-01-06T16:00:00Z";
     const lead = async (sim: boolean) => { const { data, error } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, is_simulation: sim, customer_name: `Mode ${sim ? "practice" : "real"} (fictional)`, service_requested: "AC tune-up", status: "New" }).select("id").single(); if (error) throw new Error(error.message); c.leads.push(data.id); return data.id as string; };
     const { data: real, error: rErr } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: st, ends_at: en }).select("id").single();
