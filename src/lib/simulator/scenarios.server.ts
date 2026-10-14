@@ -24,9 +24,8 @@ const consistent = (r: TurnResult) => ck("Reply passed contradiction validator (
 
 const SLOT_DATE = "2027-01-05"; // Tuesday; 09:00–10:00 New York
 const addSlot = async (c: Ctx) => {
-  const { data, error } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: `${SLOT_DATE}T14:00:00Z`, ends_at: `${SLOT_DATE}T15:00:00Z` }).select("id").single();
-  if (error) throw new Error(error.message);
-  c.slots.push(data.id);
+  // Simulator conversations are practice, so the fixture slot is a practice slot (trusted server insert).
+  c.slots.push(await eng.insertPracticeSlot(c.businessId, `${SLOT_DATE}T14:00:00Z`, `${SLOT_DATE}T15:00:00Z`));
 };
 const BOOK = `Hi, I'm Test Customer (fictional), phone 404-555-0199, ZIP 30305, service address 123 Demo Avenue, Atlanta, GA 30305. I'd like to book an AC tune-up on January 5, 2027.`;
 
