@@ -160,8 +160,8 @@ export const RELIABILITY_TESTS: RT[] = [
       ck("Claim released (no processing marker)", !st?.["processing"], st?.["processing"]), ck("Next message processes normally", !!next.reply && next.state.service === "AC tune-up", next.reply)];
   } },
   { name: "D4. Simultaneous booking of one slot", run: async (c) => {
-    const { data: s } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: "2027-01-05T14:00:00Z", ends_at: "2027-01-05T15:00:00Z" }).select("id").single();
-    c.slots.push(s!.id);
+    const s = { id: await eng.insertPracticeSlot(c.businessId, "2027-01-05T14:00:00Z", "2027-01-05T15:00:00Z") };
+    c.slots.push(s.id);
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) { const { data } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, is_simulation: true, customer_name: `Race ${i} (fictional)`, service_requested: "AC tune-up", status: "New" }).select("id").single(); ids.push(data!.id); c.leads.push(data!.id); }
     const rs = await Promise.all(ids.map((l) => eng.bookSlot(c.db, c.userId, c.businessId, l, s!.id, "123 Demo Avenue, Atlanta, GA 30305")));
@@ -188,5 +188,43 @@ export const RELIABILITY_TESTS: RT[] = [
       ck("Real (non-simulation) escalation on a simulation conversation is blocked", !!realEsc.error, realEsc.error?.message ?? realEsc.data),
       ck("Lead pointing at a non-existent/foreign service is blocked", !!badSvc.error, badSvc.error?.message),
       ck("Repeat demo claim by the existing owner is idempotent", fn === c.businessId, fn)];
+  } },
+  { name: "D6. Practice vs real slot isolation", run: async (c) => {
+    const A = "123 Demo Avenue, Atlanta, GA 30305"; const st = "2027-01-06T15:00:00Z", en = "2027-01-06T16:00:00Z";
+    const lead = async (sim: boolean) => { const { data, error } = await c.db.from("leads").insert({ business_id: c.businessId, ref_code: `L-T${crypto.randomUUID().slice(0, 6)}`, is_simulation: sim, customer_name: `Mode ${sim ? "practice" : "real"} (fictional)`, service_requested: "AC tune-up", status: "New" }).select("id").single(); if (error) throw new Error(error.message); c.leads.push(data.id); return data.id as string; };
+    const { data: real, error: rErr } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: st, ends_at: en }).select("id").single();
+    if (rErr) throw new Error(rErr.message);
+    c.slots.push(real.id);
+    const { error: clientPractice } = await c.db.from("availability_slots").insert({ business_id: c.businessId, starts_at: st, ends_at: en, is_simulation: true }).select("id").single();
+    const { error: flip } = await c.db.from("availability_slots").update({ is_simulation: true }).eq("id", real.id).select("id");
+    const pLead = await lead(true), rLead = await lead(false);
+    const mis1 = await eng.bookSlot(c.db, c.userId, c.businessId, pLead, real.id, A);
+    const realAfter = (await c.db.from("availability_slots").select("is_booked, is_simulation").eq("id", real.id).single()).data;
+    await eng.ensurePracticeSlots(c.db, c.businessId, "2027-01-06");
+    const { data: copies } = await c.db.from("availability_slots").select("id").eq("business_id", c.businessId).eq("is_simulation", true).eq("starts_at", st);
+    for (const x of copies ?? []) c.slots.push(x.id);
+    await eng.ensurePracticeSlots(c.db, c.businessId, "2027-01-06");
+    const { data: copies2 } = await c.db.from("availability_slots").select("id").eq("business_id", c.businessId).eq("is_simulation", true).eq("starts_at", st);
+    const pSlot = copies?.[0]?.id ?? "";
+    const realAvail = await eng.getAvailableSlots(c.db, c.userId, c.businessId, "2027-01-06");
+    const pracAvail = await eng.getAvailableSlots(c.db, c.userId, c.businessId, "2027-01-06", undefined, true);
+    const mis2 = await eng.bookSlot(c.db, c.userId, c.businessId, rLead, pSlot, A);
+    const okP = await eng.bookSlot(c.db, c.userId, c.businessId, pLead, pSlot, A);
+    const realAfterPractice = (await c.db.from("availability_slots").select("is_booked").eq("id", real.id).single()).data?.is_booked;
+    const okR = await eng.bookSlot(c.db, c.userId, c.businessId, rLead, real.id, A);
+    const { data: appts } = await c.db.from("appointments").select("is_simulation, slot_id").in("slot_id", [real.id, pSlot]);
+    await c.db.from("appointments").delete().in("slot_id", [real.id, pSlot]);
+    return [ck("Client cannot create a practice slot", !!clientPractice, clientPractice?.message),
+      ck("Client cannot flip a slot's mode", !!flip, flip?.message),
+      ck("Practice lead on real slot → mode_mismatch", mis1.code === "mode_mismatch", mis1),
+      ck("Real slot untouched by rejected practice booking", realAfter?.is_booked === false && realAfter?.is_simulation === false, realAfter),
+      ck("Server mirrors open real time as exactly one practice copy (idempotent)", (copies ?? []).length === 1 && (copies2 ?? []).length === 1, { copies, copies2 }),
+      ck("Real availability lists only the real slot", realAvail.slots.some((s) => s.id === real.id) && !realAvail.slots.some((s) => s.id === pSlot), realAvail.slots.map((s) => s.id)),
+      ck("Practice availability lists only the practice slot", pracAvail.slots.some((s) => s.id === pSlot) && !pracAvail.slots.some((s) => s.id === real.id), pracAvail.slots.map((s) => s.id)),
+      ck("Real lead on practice slot → mode_mismatch", mis2.code === "mode_mismatch", mis2),
+      ck("Practice lead books practice slot", okP.code === "booked", okP),
+      ck("Practice booking leaves real slot open", realAfterPractice === false, realAfterPractice),
+      ck("Real booking at same time not blocked by practice appointment", okR.code === "booked", okR),
+      ck("Appointment modes match their slots", (appts ?? []).length === 2 && (appts ?? []).every((a) => a.is_simulation === (a.slot_id === pSlot)), appts)];
   } },
 ];
