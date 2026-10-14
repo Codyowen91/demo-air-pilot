@@ -252,7 +252,9 @@ async function runCore(db: Db, userId: string, msg: InboundMessage, opts: TurnOp
     const dates = state.preferredDate ? [state.preferredDate] : Array.from({ length: 7 }, (_, i) => localDate(new Date(now.getTime() + i * 86400000), tz));
     const slots: Offered[] = [];
     for (const date of dates) {
-      const r = await eng.getAvailableSlots(db, userId, businessId, date, now);
+      // Simulator conversations are always practice: they see and book only practice slots.
+      await eng.ensurePracticeSlots(db, businessId, date);
+      const r = await eng.getAvailableSlots(db, userId, businessId, date, now, true);
       for (const s of r.slots) if (slots.length < 4) slots.push({ id: s.id, startsAt: s.startsAt, label: fmtSlot(s.startsAt, tz) });
       if (slots.length >= 4) break;
     }

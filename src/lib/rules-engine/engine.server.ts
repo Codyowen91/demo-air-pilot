@@ -97,6 +97,33 @@ export async function getAvailableSlots(db: Db, userId: string, businessId: stri
   return r;
 }
 
+/** Server-only: creates a practice slot through the trusted connection (clients cannot insert practice slots). */
+export async function insertPracticeSlot(businessId: string, startsAt: string, endsAt: string): Promise<string> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.from("availability_slots").insert({ business_id: businessId, starts_at: startsAt, ends_at: endsAt, is_simulation: true }).select("id").single();
+  if (error) throw new Error(`practice slot insert: ${error.message}`);
+  return data.id;
+}
+
+/**
+ * Mirrors the business's open real slots on `date` as practice copies so the simulator can book without
+ * touching real availability. Real slots are only read (through the caller's RLS-scoped client, which also
+ * proves membership); copies are written only by the trusted server connection and only once per time.
+ */
+export async function ensurePracticeSlots(db: Db, businessId: string, date: string) {
+  const b = await loadBusiness(db, businessId);
+  const from = new Date(`${date}T00:00:00Z`); const lo = new Date(from.getTime() - 86400000).toISOString(); const hi = new Date(from.getTime() + 2 * 86400000).toISOString();
+  const [real, prac] = await Promise.all([
+    db.from("availability_slots").select("starts_at, ends_at").eq("business_id", b.id).eq("is_simulation", false).eq("is_booked", false).gte("starts_at", lo).lt("starts_at", hi),
+    db.from("availability_slots").select("starts_at, ends_at").eq("business_id", b.id).eq("is_simulation", true).gte("starts_at", lo).lt("starts_at", hi),
+  ]);
+  if (real.error) throw new Error(real.error.message);
+  if (prac.error) throw new Error(prac.error.message);
+  const key = (s: { starts_at: string; ends_at: string }) => `${new Date(s.starts_at).getTime()}|${new Date(s.ends_at).getTime()}`;
+  const have = new Set((prac.data ?? []).map(key));
+  for (const s of real.data ?? []) if (!have.has(key(s))) { have.add(key(s)); await insertPracticeSlot(b.id, s.starts_at, s.ends_at); }
+}
+
 export type BookResult = { ok: boolean; code: string; reason: string; appointmentId?: string; refCode?: string; startsAt?: string; endsAt?: string; serviceLabel?: string; address?: string };
 
 /** Books through the atomic `book_slot` DB function. A customer-provided service address is mandatory. */
