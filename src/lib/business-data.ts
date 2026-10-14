@@ -44,6 +44,7 @@ export const conversationsQuery = (businessId: string) =>
           .from("conversations")
           .select("*, messages(*)")
           .eq("business_id", businessId)
+          .eq("is_simulation", false) // practice conversations stay in the Simulator only
           .order("last_active_at", { ascending: false }),
       ),
   });
@@ -62,7 +63,7 @@ export const escalationsQuery = (businessId: string) =>
     queryKey: ["escalations", businessId],
     queryFn: () =>
       must(
-        supabase.from("escalations").select("*").eq("business_id", businessId).order("raised_at", { ascending: false }),
+        supabase.from("escalations").select("*").eq("business_id", businessId).eq("is_simulation", false).order("raised_at", { ascending: false }),
       ),
   });
 
