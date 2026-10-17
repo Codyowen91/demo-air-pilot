@@ -21,7 +21,7 @@ INSERT INTO follow_ups(id,business_id,lead_id,scheduled_for) SELECT 'ffffffff-00
 INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation,lead_id) SELECT 'bbbbbbbb-0000-4000-8000-000000000001', biz,'C-RLS1','Real (fictional)','Web chat',false,'aaaaaaaa-0000-4000-8000-000000000001' FROM fx;
 INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation) SELECT 'bbbbbbbb-0000-4000-8000-000000000002', biz,'C-RLS2','Sim (fictional)','AI simulator',true FROM fx;
 INSERT INTO messages(business_id,conversation_id,sender,body) SELECT biz,'bbbbbbbb-0000-4000-8000-000000000002','customer','hi' FROM fx;
-INSERT INTO availability_slots(id,business_id,starts_at,ends_at) SELECT 'cccccccc-0000-4000-8000-000000000001', biz, '2030-01-07T15:00Z','2030-01-07T16:00Z' FROM fx;
+INSERT INTO availability_slots(id,business_id,starts_at,ends_at,is_simulation) SELECT 'cccccccc-0000-4000-8000-000000000001', biz, '2030-01-07T15:00Z','2030-01-07T16:00Z', true FROM fx;
 INSERT INTO notifications(id,business_id,title) SELECT 'dddddddd-0000-4000-8000-000000000001', biz, 'RLS test' FROM fx;
 INSERT INTO escalations(id,business_id,ref_code,customer_name,reason,is_simulation,conversation_id) SELECT 'eeeeeeee-0000-4000-8000-000000000001', biz,'E-RLS1','Real (fictional)','test',false,'bbbbbbbb-0000-4000-8000-000000000001' FROM fx;
 
