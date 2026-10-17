@@ -3,14 +3,14 @@
 -- Run: psql -v ON_ERROR_STOP=1 -f tests/rls/least_privilege.sql
 BEGIN;
 CREATE TEMP TABLE r(name text, expected text, actual text) ON COMMIT DROP;
-GRANT ALL ON r TO authenticated, service_role;
+GRANT ALL ON r TO authenticated, service_role, anon;
 
 -- Fixtures (as privileged role): staff user on the demo business, a second business B.
 CREATE TEMP TABLE fx ON COMMIT DROP AS
 SELECT (SELECT business_id FROM business_members WHERE role='owner' LIMIT 1) AS biz,
        (SELECT user_id FROM business_members WHERE role='owner' LIMIT 1) AS owner_id,
        gen_random_uuid() AS staff_id, gen_random_uuid() AS other_biz, gen_random_uuid() AS other_owner;
-GRANT SELECT ON fx TO authenticated, service_role;
+GRANT SELECT ON fx TO authenticated, service_role, anon;
 INSERT INTO business_members(business_id,user_id,role) SELECT biz, staff_id, 'staff' FROM fx;
 INSERT INTO businesses(id,slug,name) SELECT other_biz, 'rls-test-'||left(other_biz::text,8), 'RLS Test Biz (fictional)' FROM fx;
 INSERT INTO business_members(business_id,user_id,role) SELECT other_biz, other_owner, 'owner' FROM fx;
@@ -32,7 +32,7 @@ BEGIN
   BEGIN EXECUTE _sql; GET DIAGNOSTICS c = ROW_COUNT; INSERT INTO r VALUES (_n,_exp,'ok:'||c);
   EXCEPTION WHEN OTHERS THEN INSERT INTO r VALUES (_n,_exp,'err'); END;
 END $$;
-GRANT EXECUTE ON FUNCTION pg_temp.t(text,text,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION pg_temp.t(text,text,text) TO authenticated, service_role, anon;
 
 -- ===== STAFF =====
 SELECT set_config('request.jwt.claims', json_build_object('sub',staff_id,'role','authenticated')::text, true) FROM fx;
