@@ -3,14 +3,14 @@
 -- Run: psql -v ON_ERROR_STOP=1 -f tests/rls/least_privilege.sql
 BEGIN;
 CREATE TEMP TABLE r(name text, expected text, actual text) ON COMMIT DROP;
-GRANT ALL ON r TO authenticated, service_role;
+GRANT ALL ON r TO authenticated, service_role, anon;
 
 -- Fixtures (as privileged role): staff user on the demo business, a second business B.
 CREATE TEMP TABLE fx ON COMMIT DROP AS
 SELECT (SELECT business_id FROM business_members WHERE role='owner' LIMIT 1) AS biz,
        (SELECT user_id FROM business_members WHERE role='owner' LIMIT 1) AS owner_id,
        gen_random_uuid() AS staff_id, gen_random_uuid() AS other_biz, gen_random_uuid() AS other_owner;
-GRANT SELECT ON fx TO authenticated, service_role;
+GRANT SELECT ON fx TO authenticated, service_role, anon;
 INSERT INTO business_members(business_id,user_id,role) SELECT biz, staff_id, 'staff' FROM fx;
 INSERT INTO businesses(id,slug,name) SELECT other_biz, 'rls-test-'||left(other_biz::text,8), 'RLS Test Biz (fictional)' FROM fx;
 INSERT INTO business_members(business_id,user_id,role) SELECT other_biz, other_owner, 'owner' FROM fx;
@@ -21,7 +21,7 @@ INSERT INTO follow_ups(id,business_id,lead_id,scheduled_for) SELECT 'ffffffff-00
 INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation,lead_id) SELECT 'bbbbbbbb-0000-4000-8000-000000000001', biz,'C-RLS1','Real (fictional)','Web chat',false,'aaaaaaaa-0000-4000-8000-000000000001' FROM fx;
 INSERT INTO conversations(id,business_id,ref_code,customer_name,channel,is_simulation) SELECT 'bbbbbbbb-0000-4000-8000-000000000002', biz,'C-RLS2','Sim (fictional)','AI simulator',true FROM fx;
 INSERT INTO messages(business_id,conversation_id,sender,body) SELECT biz,'bbbbbbbb-0000-4000-8000-000000000002','customer','hi' FROM fx;
-INSERT INTO availability_slots(id,business_id,starts_at,ends_at) SELECT 'cccccccc-0000-4000-8000-000000000001', biz, '2030-01-07T15:00Z','2030-01-07T16:00Z' FROM fx;
+INSERT INTO availability_slots(id,business_id,starts_at,ends_at,is_simulation) SELECT 'cccccccc-0000-4000-8000-000000000001', biz, '2030-01-07T15:00Z','2030-01-07T16:00Z', true FROM fx;
 INSERT INTO notifications(id,business_id,title) SELECT 'dddddddd-0000-4000-8000-000000000001', biz, 'RLS test' FROM fx;
 INSERT INTO escalations(id,business_id,ref_code,customer_name,reason,is_simulation,conversation_id) SELECT 'eeeeeeee-0000-4000-8000-000000000001', biz,'E-RLS1','Real (fictional)','test',false,'bbbbbbbb-0000-4000-8000-000000000001' FROM fx;
 
@@ -32,7 +32,7 @@ BEGIN
   BEGIN EXECUTE _sql; GET DIAGNOSTICS c = ROW_COUNT; INSERT INTO r VALUES (_n,_exp,'ok:'||c);
   EXCEPTION WHEN OTHERS THEN INSERT INTO r VALUES (_n,_exp,'err'); END;
 END $$;
-GRANT EXECUTE ON FUNCTION pg_temp.t(text,text,text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION pg_temp.t(text,text,text) TO authenticated, service_role, anon;
 
 -- ===== STAFF =====
 SELECT set_config('request.jwt.claims', json_build_object('sub',staff_id,'role','authenticated')::text, true) FROM fx;
