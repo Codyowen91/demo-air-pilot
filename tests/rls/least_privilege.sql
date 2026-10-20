@@ -82,7 +82,9 @@ SELECT pg_temp.t('owner: cannot move escalation to business B', 'err', $q$UPDATE
 SELECT pg_temp.t('owner: cannot delete business B lead', 'ok:0', $q$DELETE FROM leads WHERE id='aaaaaaaa-0000-4000-8000-000000000002'$q$);
 SELECT pg_temp.t('owner: create slot', 'ok:1', $q$INSERT INTO availability_slots(business_id,starts_at,ends_at) SELECT biz,'2030-02-01T15:00Z','2030-02-01T16:00Z' FROM fx$q$);
 SELECT pg_temp.t('owner: delete notification', 'ok:1', $q$DELETE FROM notifications WHERE id='dddddddd-0000-4000-8000-000000000001'$q$);
-SELECT pg_temp.t('owner: practice booking is marked practice', 'ok:1', $q$SELECT 1 FROM appointments a WHERE a.id=(SELECT (book_slot((SELECT biz FROM fx),'aaaaaaaa-0000-4000-8000-000000000003','cccccccc-0000-4000-8000-000000000001','AC tune-up','12 Test St (fictional)')->>'appointmentId')::uuid) AND a.is_simulation$q$);
+-- Book first (own statement), then check: a booking call nested in a WHERE over appointments is never evaluated when the table is empty.
+SELECT pg_temp.t('owner: practice lead books practice slot', 'ok:1', $q$SELECT 1 WHERE (book_slot((SELECT biz FROM fx),'aaaaaaaa-0000-4000-8000-000000000003','cccccccc-0000-4000-8000-000000000001','AC tune-up','12 Test St (fictional)')->>'ok')::boolean$q$);
+SELECT pg_temp.t('owner: practice booking is marked practice', 'ok:1', $q$SELECT 1 FROM appointments a WHERE a.lead_id='aaaaaaaa-0000-4000-8000-000000000003' AND a.slot_id='cccccccc-0000-4000-8000-000000000001' AND a.is_simulation$q$);
 SELECT pg_temp.t('owner: cannot turn practice appointment real', 'err', $q$UPDATE appointments SET is_simulation=false WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
 SELECT pg_temp.t('owner: cannot move practice appointment to real lead', 'err', $q$UPDATE appointments SET lead_id='aaaaaaaa-0000-4000-8000-000000000001' WHERE lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
 SELECT pg_temp.t('owner: real-list query hides practice appointments', 'ok:0', $q$SELECT 1 FROM appointments WHERE business_id=(SELECT biz FROM fx) AND is_simulation=false AND lead_id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
