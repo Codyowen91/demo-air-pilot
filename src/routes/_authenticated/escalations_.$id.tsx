@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { draftStaffReply } from "@/lib/staff-draft.functions";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
@@ -202,5 +204,34 @@ function ReviewPage() {
       </Card>
       {e.conversation_id && <DraftCard id={e.id} />}
     </AppShell>
+  );
+}
+
+function DraftCard({ id }: { id: string }) {
+  const draft = useServerFn(draftStaffReply);
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setMsg("");
+    try {
+      const r = await draft({ data: { escalationId: id } });
+      if (r.ok) setText(r.draft); else setMsg(r.error);
+    } catch { setMsg("The draft could not be created. Please write the reply yourself."); }
+    setBusy(false);
+  }
+  return (
+    <Card className="mt-4">
+      <SectionLabel>AI reply draft (for staff)</SectionLabel>
+      <p className="mb-3 text-xs text-muted-foreground">A suggestion only. It is never sent and changes nothing. Check every detail before using it.</p>
+      <button type="button" onClick={go} disabled={busy} className={btnDark}>{busy ? "Drafting…" : text ? "Draft again" : "Draft a reply"}</button>
+      {msg && <p className="mt-3 rounded-md bg-tomato/10 px-3 py-2 text-xs text-tomato">{msg}</p>}
+      {text && (
+        <div className="mt-3 space-y-2">
+          <textarea value={text} onChange={(x) => setText(x.target.value)} rows={5} aria-label="Reply draft" className="w-full rounded-md border border-line bg-paper px-3 py-2 text-base md:text-sm" />
+          <button type="button" onClick={() => void navigator.clipboard.writeText(text)} className={btnPrimary}>Copy draft</button>
+        </div>
+      )}
+    </Card>
   );
 }
