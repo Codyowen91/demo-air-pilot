@@ -200,6 +200,7 @@ function ReviewPage() {
           </div>
         )}
       </Card>
+      {e.conversation_id && <DraftCard id={e.id} />}
     </AppShell>
   );
 }
