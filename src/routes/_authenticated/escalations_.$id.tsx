@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { draftStaffReply } from "@/lib/staff-draft.functions";
+import { emailStaffAlert } from "@/lib/staff-alert.functions";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
@@ -202,6 +203,7 @@ function ReviewPage() {
           </div>
         )}
       </Card>
+      {!e.is_simulation && <AlertCard id={e.id} />}
       {e.conversation_id && <DraftCard id={e.id} />}
     </AppShell>
   );
@@ -232,6 +234,28 @@ function DraftCard({ id }: { id: string }) {
           <button type="button" onClick={() => void navigator.clipboard.writeText(text)} className={btnPrimary}>Copy draft</button>
         </div>
       )}
+    </Card>
+  );
+}
+
+function AlertCard({ id }: { id: string }) {
+  const send = useServerFn(emailStaffAlert);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await send({ data: { escalationId: id } });
+      setMsg(r.ok ? { ok: true, text: `Email accepted for delivery to ${r.to}.` } : { ok: false, text: r.error });
+    } catch { setMsg({ ok: false, text: "The email could not be sent right now." }); }
+    setBusy(false);
+  }
+  return (
+    <Card className="mt-4">
+      <SectionLabel>Staff email alert</SectionLabel>
+      <p className="mb-3 text-xs text-muted-foreground">Emails this escalation to the business email in Settings. Sending again won't duplicate it.</p>
+      <button type="button" onClick={go} disabled={busy} className={btnDark}>{busy ? "Sending…" : "Email staff"}</button>
+      {msg && <p className={`mt-3 rounded-md px-3 py-2 text-xs ${msg.ok ? "bg-muted" : "bg-tomato/10 text-tomato"}`}>{msg.text}</p>}
     </Card>
   );
 }
