@@ -40,7 +40,7 @@ const StaffEscalationAlert = ({ businessName, refCode, customerName, phone, reas
 
 export const template = {
   component: StaffEscalationAlert,
-  subject: (d: Record<string, any>) => `${d.isEmergency ? 'EMERGENCY' : 'Escalation'} ${d.refCode ?? ''} — ${d.reason ?? 'staff review needed'}`.slice(0, 150),
+  subject: (d: Record<string, any>) => `${d['isEmergency'] ? 'EMERGENCY' : 'Escalation'} ${d['refCode'] ?? ''} — ${d['reason'] ?? 'staff review needed'}`.slice(0, 150),
   displayName: 'Staff escalation alert',
   previewData: { businessName: 'Demo Air HVAC', refCode: 'E-1042', customerName: 'Jane Doe', phone: '(404) 555-0123', reason: 'No heat with infant in home', urgency: 'High', isEmergency: true, triggerMessage: 'Heat stopped and it is 55°F inside, we have a newborn.', link: 'https://cyralune.app/escalations' },
 } satisfies TemplateEntry
