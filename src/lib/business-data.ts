@@ -107,6 +107,23 @@ export const notificationsQuery = (businessId: string) =>
       ),
   });
 
+// Real open times only: practice copies made for the simulator must never show here.
+export const realSlotsQuery = (businessId: string) =>
+  queryOptions({
+    queryKey: ["open-slots", businessId],
+    queryFn: () =>
+      must(
+        supabase
+          .from("availability_slots")
+          .select("id, starts_at, ends_at, is_booked")
+          .eq("business_id", businessId)
+          .eq("is_simulation", false)
+          .gte("starts_at", new Date().toISOString())
+          .order("starts_at")
+          .limit(40),
+      ),
+  });
+
 export const asUrgency = (u: string) => (["Urgent", "High", "Normal", "Low"].includes(u) ? u : "Normal") as Urgency;
 
 export function timeAgo(iso: string) {

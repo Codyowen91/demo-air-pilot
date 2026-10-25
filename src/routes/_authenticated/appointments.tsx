@@ -2,9 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { SectionLabel, StatusBadge, PageHeader } from "@/components/ops";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useBusiness } from "@/hooks/use-business";
-import { appointmentsQuery, fmtDate, fmtTime } from "@/lib/business-data";
+import { appointmentsQuery, fmtDate, fmtTime, realSlotsQuery } from "@/lib/business-data";
 
 export const Route = createFileRoute("/_authenticated/appointments")({
   head: () => ({
@@ -29,10 +28,7 @@ function AppointmentsPage() {
     window: `${fmtTime(a.starts_at, tz)} – ${fmtTime(a.ends_at, tz)}`, address: a.address ?? "",
     status: a.status, value: Number(a.value), source: a.source,
   }));
-  const { data: slots } = useQuery({
-    queryKey: ["open-slots", business.id],
-    queryFn: async () => (await supabase.from("availability_slots").select("id, starts_at, ends_at, is_booked").eq("business_id", business.id).gte("starts_at", new Date().toISOString()).order("starts_at").limit(40)).data ?? [],
-  });
+  const { data: slots } = useQuery(realSlotsQuery(business.id));
   const openSlots = (slots ?? []).filter((s) => !s.is_booked);
   const bookedSlots = (slots ?? []).filter((s) => s.is_booked).length;
   const upcoming = appointments.filter((a) => a.status !== "Completed");
