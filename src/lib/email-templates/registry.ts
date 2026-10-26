@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { template as staffEscalationAlert } from './staff-escalation-alert'
+import { template as staffNewInquiry } from './staff-new-inquiry'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -20,6 +21,7 @@ export interface TemplateEntry {
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'staff-escalation-alert': staffEscalationAlert,
+  'staff-new-inquiry': staffNewInquiry,
   // Add templates here as they are created, e.g.:
   // 'welcome': welcomeTemplate,
 }
