@@ -19,6 +19,7 @@ import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedRulesTestsRouteImport } from './routes/_authenticated/rules-tests'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSimulatorRouteImport } from './routes/_authenticated/simulator'
+import { Route as RequestSlugRouteImport } from './routes/request.$slug'
 import { Route as AuthenticatedEscalationsIdRouteImport } from './routes/_authenticated/escalations_.$id'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -74,6 +75,11 @@ const AuthenticatedSimulatorRoute = AuthenticatedSimulatorRouteImport.update({
   path: '/simulator',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const RequestSlugRoute = RequestSlugRouteImport.update({
+  id: '/request/$slug',
+  path: '/request/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedEscalationsIdRoute =
   AuthenticatedEscalationsIdRouteImport.update({
     id: '/escalations_/$id',
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/rules-tests': typeof AuthenticatedRulesTestsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/simulator': typeof AuthenticatedSimulatorRoute
+  '/request/$slug': typeof RequestSlugRoute
   '/escalations/$id': typeof AuthenticatedEscalationsIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/rules-tests': typeof AuthenticatedRulesTestsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/simulator': typeof AuthenticatedSimulatorRoute
+  '/request/$slug': typeof RequestSlugRoute
   '/': typeof AuthenticatedIndexRoute
   '/escalations/$id': typeof AuthenticatedEscalationsIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/_authenticated/rules-tests': typeof AuthenticatedRulesTestsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/simulator': typeof AuthenticatedSimulatorRoute
+  '/request/$slug': typeof RequestSlugRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/escalations_/$id': typeof AuthenticatedEscalationsIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/rules-tests'
     | '/settings'
     | '/simulator'
+    | '/request/$slug'
     | '/escalations/$id'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/rules-tests'
     | '/settings'
     | '/simulator'
+    | '/request/$slug'
     | '/'
     | '/escalations/$id'
     | '/lovable/email/transactional/preview'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/_authenticated/rules-tests'
     | '/_authenticated/settings'
     | '/_authenticated/simulator'
+    | '/request/$slug'
     | '/_authenticated/'
     | '/_authenticated/escalations_/$id'
     | '/lovable/email/transactional/preview'
@@ -174,6 +186,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  RequestSlugRoute: typeof RequestSlugRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -249,6 +262,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSimulatorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/request/$slug': {
+      id: '/request/$slug'
+      path: '/request/$slug'
+      fullPath: '/request/$slug'
+      preLoaderRoute: typeof RequestSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/escalations_/$id': {
       id: '/_authenticated/escalations_/$id'
       path: '/escalations/$id'
@@ -296,6 +316,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  RequestSlugRoute: RequestSlugRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
