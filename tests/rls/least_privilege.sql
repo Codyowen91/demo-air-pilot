@@ -114,6 +114,13 @@ SET LOCAL ROLE service_role;
 SELECT pg_temp.t('service: trusted sim_state write allowed', 'ok:1', $q$UPDATE conversations SET sim_state='{"version":2}' WHERE id='bbbbbbbb-0000-4000-8000-000000000001'$q$);
 RESET ROLE;
 
+-- ===== OTHER BUSINESS OWNER =====
+SELECT set_config('request.jwt.claims', json_build_object('sub',other_owner,'role','authenticated')::text, true) FROM fx;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t('business B owner: cannot read demo web inquiry', 'ok:0', $q$SELECT 1 FROM web_inquiries WHERE submission_id='99999999-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('business B owner: cannot read web-inquiry lead', 'ok:0', $q$SELECT 1 FROM leads WHERE ref_code LIKE 'L-WEB-%'$q$);
+RESET ROLE;
+
 -- ===== SIGNED OUT =====
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 SET LOCAL ROLE anon;
