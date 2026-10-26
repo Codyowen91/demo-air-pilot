@@ -732,6 +732,66 @@ export type Database = {
           },
         ]
       }
+      web_inquiries: {
+        Row: {
+          business_id: string
+          contact_method: string
+          contact_value: string
+          created_at: string
+          description: string
+          emergency_rule_id: string | null
+          id: string
+          in_service_area: boolean
+          lead_id: string | null
+          notified_at: string | null
+          service_address: string
+          submission_id: string
+        }
+        Insert: {
+          business_id: string
+          contact_method: string
+          contact_value: string
+          created_at?: string
+          description?: string
+          emergency_rule_id?: string | null
+          id?: string
+          in_service_area: boolean
+          lead_id?: string | null
+          notified_at?: string | null
+          service_address: string
+          submission_id: string
+        }
+        Update: {
+          business_id?: string
+          contact_method?: string
+          contact_value?: string
+          created_at?: string
+          description?: string
+          emergency_rule_id?: string | null
+          id?: string
+          in_service_area?: boolean
+          lead_id?: string | null
+          notified_at?: string | null
+          service_address?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_inquiries_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_inquiries_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -756,6 +816,23 @@ export type Database = {
         Returns: boolean
       }
       is_business_member: { Args: { _business_id: string }; Returns: boolean }
+      submit_web_inquiry: {
+        Args: {
+          _address: string
+          _contact_method: string
+          _contact_value: string
+          _description: string
+          _emergency_rule_id: string
+          _in_area: boolean
+          _name: string
+          _service: string
+          _slug: string
+          _submission_id: string
+          _urgency: string
+          _zip: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       business_role: "owner" | "staff"

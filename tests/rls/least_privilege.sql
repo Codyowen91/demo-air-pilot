@@ -34,6 +34,17 @@ BEGIN
 END $$;
 GRANT EXECUTE ON FUNCTION pg_temp.t(text,text,text) TO authenticated, service_role, anon;
 
+-- ===== WEB INQUIRY (trusted server) =====
+SET LOCAL ROLE service_role;
+SELECT pg_temp.t('service: web inquiry creates lead', 'ok:1', $q$SELECT 1 WHERE (submit_web_inquiry('demo-air-hvac','99999999-0000-4000-8000-000000000001','Web Test (fictional)','phone','5125550199','AC repair','78701','12 Test St (fictional)','warm air',true,'Normal',NULL)->>'ok')::boolean$q$);
+SELECT pg_temp.t('service: web inquiry lead is real, not practice', 'ok:1', $q$SELECT 1 FROM leads l JOIN web_inquiries w ON w.lead_id=l.id WHERE w.submission_id='99999999-0000-4000-8000-000000000001' AND l.is_simulation=false AND l.ref_code LIKE 'L-WEB-%'$q$);
+SELECT pg_temp.t('service: web inquiry adds dashboard notification', 'ok:1', $q$SELECT 1 FROM notifications n JOIN leads l ON n.title LIKE '%'||l.ref_code||'%' JOIN web_inquiries w ON w.lead_id=l.id WHERE w.submission_id='99999999-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('service: resubmitting same submission is duplicate', 'ok:1', $q$SELECT 1 WHERE (submit_web_inquiry('demo-air-hvac','99999999-0000-4000-8000-000000000001','Web Test (fictional)','phone','5125550199','AC repair','78701','12 Test St (fictional)','',true,'Normal',NULL)->>'duplicate')::boolean$q$);
+SELECT pg_temp.t('service: same contact within 10 min is duplicate', 'ok:1', $q$SELECT 1 WHERE (submit_web_inquiry('demo-air-hvac',gen_random_uuid(),'Web Test (fictional)','phone','5125550199','AC repair','78701','12 Test St (fictional)','',true,'Normal',NULL)->>'duplicate')::boolean$q$);
+SELECT pg_temp.t('service: duplicates create no extra lead', 'ok:1', $q$SELECT 1 FROM web_inquiries WHERE contact_value='5125550199' HAVING count(*)=1$q$);
+SELECT pg_temp.t('service: unknown business rejected', 'ok:1', $q$SELECT 1 WHERE submit_web_inquiry('no-such-biz',gen_random_uuid(),'x','phone','5125550100','x','78701','12 Test St','',true,'Normal',NULL)->>'code'='unknown_business'$q$);
+RESET ROLE;
+
 -- ===== STAFF =====
 SELECT set_config('request.jwt.claims', json_build_object('sub',staff_id,'role','authenticated')::text, true) FROM fx;
 SET LOCAL ROLE authenticated;
@@ -66,6 +77,9 @@ SELECT pg_temp.t('staff: cannot create real escalation on practice lead', 'err',
 SELECT pg_temp.t('staff: cannot mix follow-up practice lead with real conversation', 'err', $q$INSERT INTO follow_ups(business_id,lead_id,conversation_id,scheduled_for) SELECT biz,'aaaaaaaa-0000-4000-8000-000000000003','bbbbbbbb-0000-4000-8000-000000000001','2030-01-09T15:00Z' FROM fx$q$);
 SELECT pg_temp.t('staff: real-list query hides practice leads', 'ok:0', $q$SELECT 1 FROM leads WHERE business_id=(SELECT biz FROM fx) AND is_simulation=false AND id='aaaaaaaa-0000-4000-8000-000000000003'$q$);
 SELECT pg_temp.t('staff: cannot grant self owner (RLS: 0 rows)', 'ok:0', $q$UPDATE business_members SET role='owner' WHERE user_id=(SELECT staff_id FROM fx)$q$);
+SELECT pg_temp.t('staff: cannot call web inquiry function', 'err', $q$SELECT submit_web_inquiry('demo-air-hvac',gen_random_uuid(),'x','phone','5125550100','x','78701','12 Test St','',true,'Normal',NULL)$q$);
+SELECT pg_temp.t('staff: cannot insert web inquiry directly', 'err', $q$INSERT INTO web_inquiries(business_id,submission_id,contact_method,contact_value,service_address,in_service_area) SELECT biz,gen_random_uuid(),'phone','5125550100','12 Test St',true FROM fx$q$);
+SELECT pg_temp.t('staff: reads own-business web inquiry', 'ok:1', $q$SELECT 1 FROM web_inquiries WHERE submission_id='99999999-0000-4000-8000-000000000001'$q$);
 RESET ROLE;
 
 -- ===== OWNER =====
@@ -100,10 +114,21 @@ SET LOCAL ROLE service_role;
 SELECT pg_temp.t('service: trusted sim_state write allowed', 'ok:1', $q$UPDATE conversations SET sim_state='{"version":2}' WHERE id='bbbbbbbb-0000-4000-8000-000000000001'$q$);
 RESET ROLE;
 
+-- ===== OTHER BUSINESS OWNER =====
+SELECT set_config('request.jwt.claims', json_build_object('sub',other_owner,'role','authenticated')::text, true) FROM fx;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t('business B owner: cannot read demo web inquiry', 'ok:0', $q$SELECT 1 FROM web_inquiries WHERE submission_id='99999999-0000-4000-8000-000000000001'$q$);
+SELECT pg_temp.t('business B owner: cannot read web-inquiry lead', 'ok:0', $q$SELECT 1 FROM leads WHERE ref_code LIKE 'L-WEB-%'$q$);
+RESET ROLE;
+
 -- ===== SIGNED OUT =====
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 SET LOCAL ROLE anon;
 SELECT pg_temp.t('anon: cannot read leads (RLS: 0 rows)', 'ok:0', $q$SELECT 1 FROM leads$q$);
+SELECT pg_temp.t('anon: cannot call web inquiry function', 'err', $q$SELECT submit_web_inquiry('demo-air-hvac',gen_random_uuid(),'x','phone','5125550100','x','78701','12 Test St','',true,'Normal',NULL)$q$);
+SELECT pg_temp.t('anon: cannot read web inquiries', 'err', $q$SELECT 1 FROM web_inquiries$q$);
+SELECT pg_temp.t('anon: cannot edit submitted lead (RLS: 0 rows)', 'ok:0', $q$UPDATE leads SET status='Closed' WHERE ref_code LIKE 'L-WEB-%'$q$);
+SELECT pg_temp.t('anon: cannot delete web inquiries', 'err', $q$DELETE FROM web_inquiries$q$);
 SELECT pg_temp.t('anon: cannot delete leads (RLS: 0 rows)', 'ok:0', $q$DELETE FROM leads$q$);
 RESET ROLE;
 
