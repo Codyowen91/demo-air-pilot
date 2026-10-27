@@ -2,18 +2,18 @@
 import { z } from "zod";
 
 const noControl = (s: string) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(s);
-const txt = (min: number, max: number) => z.string().trim().min(min).max(max).refine(noControl, "Invalid characters");
+const txt = (min: number, max: number, msg = "Please fill this in") => z.string().trim().min(min, msg).max(max, `Keep this under ${max} characters`).refine(noControl, "Invalid characters");
 
 export const inquirySchema = z
   .object({
     slug: z.string().trim().regex(/^[a-z0-9-]{2,60}$/),
     submissionId: z.string().uuid(),
-    name: txt(2, 80),
+    name: txt(2, 80, "Enter your name"),
     contactMethod: z.enum(["phone", "email"]),
-    contact: txt(3, 254),
-    service: txt(2, 80),
+    contact: txt(3, 254, "Enter how we can reach you"),
+    service: txt(2, 80, "Choose a service"),
     zip: z.string().trim().regex(/^\d{5}$/, "Enter a 5-digit ZIP code"),
-    address: txt(5, 200),
+    address: txt(5, 200, "Enter the service address"),
     description: z.string().trim().max(1000).refine(noControl, "Invalid characters").default(""),
     // Spam signals: hidden field must stay empty; form must be open a few seconds.
     website: z.string().max(200).default(""),
