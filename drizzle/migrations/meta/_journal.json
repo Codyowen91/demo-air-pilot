@@ -113,6 +113,13 @@
       "when": 1792985823266,
       "tag": "0015_web_inquiries",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793060322669,
+      "tag": "0016_web_inquiries_revoke_anon",
+      "breakpoints": true
     }
   ]
 }
